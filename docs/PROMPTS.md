@@ -33,7 +33,7 @@
 | C | Coordenador (conversa nova) | Assumir a coordenação: revisar, integrar, planejar a próxima rodada | nenhum | A e B |
 | A/B | Agente A ou B (conversa nova) | Continuar uma tarefa já reservada ou pegar a próxima livre | spec da tarefa pronta | o outro agente |
 
-> **Ordem atual (2026-10-24):** Fase 6.2 concluída (B6-21 mesclada no PR #104). Próxima rodada a decidir com o usuário (ver `COORDENACAO.md` §8). O deploy (prompts 12 a 14) fica com o usuário. Para abrir conversas novas, use os prompts da seção "Conversa nova" no fim deste arquivo.
+> **Ordem atual (2026-11-28):** Fase 6.2 concluída (B6-21 mesclada no PR #104). O coordenador detalhou e implementou o deploy (P5-00 + A5-01 + A5-02) num PR só, o #106, em revisão; por isso os prompts 12 e 13 não são mais usados. Do prompt 14 sobra a B5-02 (CI), depois da H-06. Situação completa em `COORDENACAO.md` §8. Para abrir conversas novas, use os prompts da seção "Conversa nova" no fim deste arquivo.
 
 ---
 

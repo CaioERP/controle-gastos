@@ -2,9 +2,9 @@
 
 > **Fonte única de status.** Editado **somente no checkout de integração** (`controle-gastos/`, branch `main`) — ver `AGENTS.md` §3.
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
-> **Última atualização por:** Coordenador / Revisor (2026-10-24 — Fase 6.2 concluída; catálogo em `FUNCIONALIDADES.md`).
+> **Última atualização por:** Coordenador / Revisor (2026-11-28 — revisão dos guias com o estado atual).
 >
-> **Prioridade atual:** nenhuma rodada aberta; a próxima é decidida com o usuário (`COORDENACAO.md` §8). Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). A Fase 5 (deploy) fica com o usuário; o teste do PWA e do push no celular depende do deploy com HTTPS.
+> **Prioridade atual:** Fase 5 (deploy). O P5-00 (Vercel Hobby + Supabase + cron num Worker da Cloudflare) está em revisão no PR #106 e depende da H-06 do usuário para ir ao ar. PR #105 (remoção de código sem uso) também aguarda revisão. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
 
 **Legenda:** ⬜ livre · 🟡 em andamento (quem) · 🔴 bloqueada (motivo em Pendências) · ✅ concluída · ⏸️ fora do escopo por enquanto
 
@@ -234,8 +234,6 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 
 ## Pendências de coordenação
 
-- [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
-
 > Formato: `- [ID] pergunta ou pedido objetivo — Agente X, AAAA-MM-DD`. Quem resolver, risca (`~~...~~`) e anota a decisão.
 
 - [A1-06] PLUGGY_CATEGORY_SEED vazio até a F0-07 rodar (precisa de H-01/H-02) — Agente A, 2026-10-18. Ao preencher: rodar o seed de novo NÃO troca uma categoria ativa por outra ativa no provider_category_map; corrigir entrada já gravada exige migração de dados (ver provider-map.ts)
@@ -271,5 +269,7 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 - [Segurança #75 → Fase 5] 🟢 limite de tentativas de login fica em memória (basta num servidor só; na Vercel guardar as falhas no banco); segredo do webhook do Pluggy vai na query (conferir na doc oficial se o Pluggy aceita cabeçalho próprio); CSP sem `script-src` para não quebrar o widget do Pluggy (apertar depois de mapear os domínios); cookie `__Host-` em produção; webhook com `void triggerSync` precisa de `await`/fila em serverless — Coordenador, 2026-10-21
 - [Fase 6 — revisão #77–#88] 🟠 corrigidos nas branches antes do merge: troca de categoria nas últimas transações da aba Conta não salvava; metas fictícias com `<mês>-31` quebravam o `db:reset` em meses de 30 dias; variação do ritmo exibida como fração crua; links das roscas de Conta e Cartões sem o filtro de contas; card de push travado sem SW registrado. 🟢 restantes: cada rosca desenha as versões de desktop e celular (aviso do Recharts "width(0) and height(0)"); toggle "Este cartão | Todos" sem efeito nas parcelas da aba Cartões; rótulos do eixo Y do gráfico de saldo cortados; `getFreeToSpend` consultado duas vezes na aba Conta; `savePushSubscription` aceita endpoint não https; chave Push pode ser ligada com "No app" desligado (não envia); resultado de `unsubscribePush` não conferido — Coordenador, 2026-10-22
 - [Revisão F6.2 #90–#97, #91/#94/#96] 🟢 restantes: StatStrip com células translúcidas e célula vazia quando o número de itens é ímpar (B6-13); no celular a linha "+ ⋯" da página Transações ocupa uma linha só e a primeira transação fica em ~290 px, o alvo era ~260 (B6-14) — Coordenador, 2026-10-24
-- [Revisão F6.2 #98–#102] 🟢 restantes: `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
+- [Revisão F6.2 #98–#102] 🟢 restantes (`InstitutionSection` e `CrosstabMobile` são removidos no PR #105, em revisão): `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
 - [Revisão F6.2 #104] 🟡 B6-21: o streaming do Início não acontece — os `<Suspense>` envolvem componentes que já recebem os dados prontos; para o herói aparecer antes, cada seção precisa virar Server Component assíncrono com a própria consulta. 🟢 o `opacity-60` dos filtros vale só para os chips — Coordenador, 2026-10-24
+- [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
+- [P5-00 → PR #106] O README ("Pondo online", passo 3) ainda manda configurar na Vercel um cron por job. Com o #106, o agendamento passa a ser o Worker da Cloudflare chamando `/api/jobs/due`: ao mesclar, apontar o README para `docs/DEPLOY.md` — Coordenador, 2026-11-28

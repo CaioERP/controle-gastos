@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-10-24, com a main em `0014e84` (Fases 0 a 6.2 mescladas). 643 testes no `npm run check`.
+> **Atualizado em:** 2026-11-28, com a main em `a1652bd` (Fases 0 a 6.2 mescladas; o código não mudou desde `0014e84`). 643 testes no `npm run check`. Em revisão: PR #106 (deploy) e PR #105 (remoção de código sem uso).
 > **Quem atualiza:** o coordenador, a cada rodada mesclada. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
@@ -21,7 +21,7 @@ Leia junto com:
 | 2 | Importação OFX/CSV, deduplicação entre fontes, divisão de transação, lançamento manual, busca | ✅ (A2-02 PDF e A2-04 conferência de fatura em aberto) |
 | 3 | Investimentos, cotações, patrimônio | ✅ |
 | 4 | Limites e metas, alertas, notificações, assinaturas, projeção de caixa | ✅ (perguntas com IA fora do escopo) |
-| 5 | Deploy (Supabase, cron, CI) | ⬜ com o usuário (H-06, P5-00) |
+| 5 | Deploy: Vercel Hobby + Supabase + cron num Worker da Cloudflare (decidido em 2026-11-19) | 🟡 P5-00/A5-01/A5-02 no PR #106, em revisão; depois a H-06 do usuário. CI (B5-02), cópia dos dados (A5-03) e backup (A5-04) em aberto |
 | 6 / 6.1 | Novo Início com abas, barra inferior, PWA, push, horário das transações | ✅ |
 | 6.2 | Refinamento visual do site inteiro + backend mais firme + estabelecimentos | ✅ |
 
@@ -323,6 +323,6 @@ Maquetes aprovadas: `docs/design/fase-6-2/` (direção "livro-caixa calmo").
   - F0-07 e I1-01: conta real no Pluggy;
   - A2-02 (fatura em PDF) e P2-01: amostras em `.data/samples/`;
   - A2-04: conferência de fatura;
-  - Fase 5 (deploy): H-06 e P5-00.
+  - Fase 5 (deploy): H-06, depois do merge do PR #106 (passo a passo em `docs/DEPLOY.md`, que entra com ele).
 - **Fora do escopo:** IA (A1-07, A4-04, B4-04); ideias com custo e esforço em [`MELHORIAS.md`](./MELHORIAS.md).
 - **Detalhes 🟢 de revisão:** `TAREFAS.md` → *Pendências de coordenação*.
