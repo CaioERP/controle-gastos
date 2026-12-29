@@ -5,28 +5,16 @@ import { getRequestAccountsOverview } from '@/server/queries/request-cache';
 import { creditCardAccountIds } from '@/server/home/accounts';
 import { summarizeAccounts } from '@/server/queries/dashboard';
 import { getFutureInstallments } from '@/server/queries/installments';
-import { getBreakdown } from '@/server/queries/breakdown';
-import { listCategories } from '@/server/queries/catalog';
-import { categoryDimensionFor } from '@/server/queries/stats';
 import { parseFilters } from '@/server/queries/url-filters';
 import { today } from '@/server/domain/dates';
 import dynamic from 'next/dynamic';
-import {
-  accountsTotals,
-  parentCategoryIds,
-} from '@/components/charts/links';
 import { InvoicesHero } from '@/components/home/cards/invoices-hero';
 import { CardTile, type CardTileAccount } from '@/components/home/cards/card-tile';
 import { FutureInstallmentsChartSkeleton } from '@/components/invoices/future-installments-chart';
 import { InstallmentsCardPicker } from '@/components/home/cards/installments-card-picker';
 import { fillInstallmentMonths } from '@/components/invoices/invoice-summary';
-import { BreakdownDonutSkeleton } from '@/components/charts/breakdown-donut';
+import { SpendingPanel } from '@/components/spending/spending-panel';
 import { EmptyState } from '@/components/states/empty-state';
-
-const DynamicBreakdownDonut = dynamic(
-  () => import('@/components/charts/breakdown-donut').then((m) => m.BreakdownDonut),
-  { loading: () => <BreakdownDonutSkeleton /> },
-);
 
 const DynamicFutureInstallmentsChart = dynamic(
   () => import('@/components/invoices/future-installments-chart').then((m) => m.FutureInstallmentsChart),
@@ -41,7 +29,6 @@ export async function CardsTab({ searchParams = {} }: CardsTabProps) {
   const filters = parseFilters(searchParams);
   const rawRosca = Array.isArray(searchParams.rosca) ? searchParams.rosca[0] : searchParams.rosca;
   const roscaMode = rawRosca === 'forma' ? 'forma' : 'categoria';
-  const catDim = categoryDimensionFor(filters);
 
   const db = getDb();
   const overview = await getRequestAccountsOverview();
@@ -81,24 +68,13 @@ export async function CardsTab({ searchParams = {} }: CardsTabProps) {
   const cardFilters = { ...filters, accountIds: cardAccountIds };
   const rawParcelas = Array.isArray(searchParams.parcelas) ? searchParams.parcelas[0] : searchParams.parcelas;
   const installmentsCard = cardAccounts.find((c) => c.id === rawParcelas) ?? null;
-  const [categories, futureInstallmentsRaw, selectedInstallmentsRaw, byCategory, byPaymentMethod] = await Promise.all([
-    listCategories(db),
+  const [futureInstallmentsRaw, selectedInstallmentsRaw] = await Promise.all([
     getFutureInstallments(db, { accountIds: cardAccountIds }),
     installmentsCard ? getFutureInstallments(db, { accountIds: [installmentsCard.id] }) : Promise.resolve([]),
-    getBreakdown(db, cardFilters, catDim),
-    getBreakdown(db, cardFilters, 'paymentMethod'),
   ]);
 
   const snapshot = summarizeAccounts(overview);
   const filledInstallments = fillInstallmentMonths(futureInstallmentsRaw, today());
-
-  const { totalsAccountIds, hasExcluded } = accountsTotals(overview);
-  const linkOpts = {
-    ...(catDim === 'category' ? { parentIds: parentCategoryIds(categories) } : {}),
-    ...(hasExcluded ? { totalsAccountIds } : {}),
-  };
-
-  const totalCents = byCategory.reduce((acc, c) => acc + c.totalCents, 0);
 
   return (
     <div className="space-y-6">
@@ -133,15 +109,11 @@ export async function CardsTab({ searchParams = {} }: CardsTabProps) {
         }
       />
 
-      <DynamicBreakdownDonut
+      <SpendingPanel
         title="Gastos no cartão"
         description="Clique para ver os lançamentos no período."
-        mode={roscaMode}
-        byCategory={byCategory}
-        byPaymentMethod={byPaymentMethod}
         filters={cardFilters}
-        linkOptions={linkOpts}
-        totalCents={totalCents}
+        mode={roscaMode}
       />
     </div>
   );
