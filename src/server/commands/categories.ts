@@ -4,6 +4,7 @@ import type { Db } from '@/server/db/client';
 import { categories, categorizationRules, merchants, providerCategoryMap, transactions } from '@/server/db/schema';
 import { CATEGORY_KINDS } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 
 function slugify(text: string): string {
   return text
@@ -242,6 +243,10 @@ export async function archiveCategory(
 
       await tx.update(categories).set({ archived: true }).where(inArray(categories.id, ids));
     });
+
+    if (moveTransactionsTo) {
+      await transactionsChanged(db, { reason: 'recategorized', accountIds: [] });
+    }
   } catch (err) {
     throw toCommandError(err);
   }
