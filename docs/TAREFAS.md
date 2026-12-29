@@ -232,7 +232,7 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 
 ---
 
-## Fase 7 — Melhorias de código e design · planos: [`2026-12-29-melhorias-codigo.md`](./superpowers/plans/2026-12-29-melhorias-codigo.md) (M1) e `2026-12-29-melhorias-design.md` (M2, em escrita)
+## Fase 7 — Melhorias de código e design · planos: [`2026-12-29-melhorias-codigo.md`](./superpowers/plans/2026-12-29-melhorias-codigo.md) (M1) e [`2026-12-29-melhorias-design.md`](./superpowers/plans/2026-12-29-melhorias-design.md) (M2)
 
 Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer tudo"), a partir da revisão de arquitetura e design. Executado por subagentes, sem trilha A/B. Os PRs ficam prontos e só entram na `main` com autorização do usuário.
 
@@ -244,6 +244,10 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ⬜ |
 | M1-04 | Painel de gastos que busca os próprios dados | — | 🟡 em andamento |
 | M1-05 | Peças comuns dos formulários | — | ⬜ |
+| M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ⬜ |
+| M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ⬜ |
+| M2-03 | Transações no celular | M2-02 | ⬜ |
+| M2-04 | Limites e metas: uma linha por meta | M2-03 | ⬜ |
 
 ---
 
