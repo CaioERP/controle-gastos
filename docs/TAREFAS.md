@@ -243,7 +243,7 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | 🟡 revisada, falta testar |
 | M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ⬜ |
 | M1-04 | Painel de gastos que busca os próprios dados | — | 🟡 PR #109 em revisão |
-| M1-05 | Peças comuns dos formulários | — | 🟡 em revisão, falta e2e |
+| M1-05 | Peças comuns dos formulários | — | 🟡 revisada, falta testar as correções e o e2e |
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ⬜ |
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ⬜ |
 | M2-03 | Transações no celular | M2-02 | ⬜ |
@@ -292,3 +292,9 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [Revisão F6.2 #104] 🟡 B6-21: o streaming do Início não acontece — os `<Suspense>` envolvem componentes que já recebem os dados prontos; para o herói aparecer antes, cada seção precisa virar Server Component assíncrono com a própria consulta. 🟢 o `opacity-60` dos filtros vale só para os chips — Coordenador, 2026-10-24
 - [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
 - [Segurança] 🟠 Next.js 16.4.2 tem avisos moderados no `npm audit`, corrigidos na 16.5.3; `es-toolkit` (alto) e `semver` (moderado) têm correção por `npm audit fix`. Fazer num PR próprio — Coordenador, 2026-12-29
+- [M1-01] 🟢 `commands/accounts.ts`: se recalcular as faturas falhar ao trocar o ciclo do cartão, o erro só vai para o log e a tela mostra sucesso — Coordenador, 2026-12-29
+- [M1-01] 🟢 Compra manual com data antiga cria uma fatura passada já como atrasada — Coordenador, 2026-12-29
+- [M1-02] 🟢 O aviso de consentimento diz "expira em 1 dias" (texto anterior à tarefa) — Coordenador, 2026-12-29
+- [M1-05] 🟢 `selectClass` ainda existe em `import-dropzone.tsx`, `import-preview-card.tsx` e `transaction-sheet.tsx` (fora do escopo); trocar por `SelectField` quando mexer neles — Coordenador, 2026-12-29
+- [M1-05] 🟢 Com `noValidate`, uma data opcional digitada pela metade (vencimento da posição) é salva como vazia, sem aviso — Coordenador, 2026-12-29
+- [M1-05] 🟢 Campos de valor em investimentos mostram "R$" no rótulo e dentro do campo — Coordenador, 2026-12-29
