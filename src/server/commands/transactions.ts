@@ -8,6 +8,7 @@ import { categories, merchants, transactions, transactionTags } from '@/server/d
 import { PAYMENT_METHODS, TX_KINDS, type CategoryKind, type TxKind } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
 import { normalizeForMatch } from '@/server/ingestion/normalize/text';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 
 /** Adiciona campos a user_edited_fields sem duplicar (regra R9). */
 export function markEdited(fields: string[]) {
@@ -95,9 +96,10 @@ export async function recategorize(db: Db, input: z.infer<typeof recategorizeInp
   const { transactionId, categoryId, scope } = recategorizeInput.parse(input);
 
   try {
-    return await db.transaction(async (tx) => {
+    const res = await db.transaction(async (tx) => {
       const [current] = await tx
         .select({
+          accountId: transactions.accountId,
           kind: transactions.kind,
           description: transactions.description,
           installmentTotal: transactions.installmentTotal,
@@ -152,8 +154,16 @@ export async function recategorize(db: Db, input: z.infer<typeof recategorizeInp
         updated += await applyRuleToExisting(tx, rule);
       }
 
-      return { updated, ruleId };
+      return { updated, ruleId, accountId: current.accountId };
     });
+
+    await transactionsChanged(db, {
+      reason: 'recategorized',
+      accountIds: [res.accountId],
+      transactionIds: [transactionId],
+    });
+
+    return { updated: res.updated, ruleId: res.ruleId };
   } catch (err) {
     throw toCommandError(err);
   }
@@ -175,18 +185,24 @@ export async function updateTransaction(db: Db, input: z.infer<typeof updateTran
   const { tagIds, ...fields } = patch;
   const editedFields = Object.keys(fields);
   try {
-    await db.transaction(async (tx) => {
+    const accountId = await db.transaction(async (tx) => {
+      let txAccountId: string;
       if (editedFields.length > 0) {
         const res = await tx
           .update(transactions)
           .set({ ...fields, userEditedFields: markEdited(editedFields) })
           .where(eq(transactions.id, transactionId))
-          .returning({ id: transactions.id });
+          .returning({ id: transactions.id, accountId: transactions.accountId });
         if (res.length === 0) throw new CommandError('NOT_FOUND', 'Transação não encontrada');
+        txAccountId = res[0]!.accountId;
       } else {
         // Verifica se a transação existe (consulta interna por ID)
-        const [existing] = await tx.select({ id: transactions.id }).from(transactions).where(eq(transactions.id, transactionId));
+        const [existing] = await tx
+          .select({ id: transactions.id, accountId: transactions.accountId })
+          .from(transactions)
+          .where(eq(transactions.id, transactionId));
         if (!existing) throw new CommandError('NOT_FOUND', 'Transação não encontrada');
+        txAccountId = existing.accountId;
       }
       if (tagIds !== undefined) {
         await tx.delete(transactionTags).where(eq(transactionTags.transactionId, transactionId));
@@ -194,7 +210,16 @@ export async function updateTransaction(db: Db, input: z.infer<typeof updateTran
           await tx.insert(transactionTags).values(tagIds.map((tagId) => ({ transactionId, tagId })));
         }
       }
+      return txAccountId;
     });
+
+    if (patch.kind !== undefined || patch.paymentMethod !== undefined) {
+      await transactionsChanged(db, {
+        reason: 'edited',
+        accountIds: [accountId],
+        transactionIds: [transactionId],
+      });
+    }
   } catch (err) {
     throw toCommandError(err);
   }

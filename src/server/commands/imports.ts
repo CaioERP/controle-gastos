@@ -20,9 +20,8 @@ import {
 import { detectAndParseFile } from '@/server/ingestion/file/detect';
 import { sha256Hex } from '@/server/ingestion/file/hash';
 import { upsertTransaction } from '@/server/ingestion/persist';
-import { runPipeline } from '@/server/ingestion/pipeline';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 import type { NormalizedTransaction } from '@/server/ingestion/types';
-import { evaluateSpendingLimitsSafely } from './limits';
 
 export type PreviewItemStatus =
   | 'new'
@@ -271,15 +270,17 @@ export async function confirmFileImport(
 
     if (outcome.pipeline) {
       const { created, linked, skippedDuplicates } = outcome.result;
-      await runPipeline({
-        db,
-        transactionIds: outcome.pipeline.transactionIds,
+      await transactionsChanged(db, {
+        reason: 'imported',
         accountIds: [outcome.pipeline.accountId],
-        connectionId: null,
+        transactionIds: outcome.pipeline.transactionIds,
         stats: { created, linked, skippedDuplicates },
       });
     } else {
-      await evaluateSpendingLimitsSafely(db);
+      await transactionsChanged(db, {
+        reason: 'recategorized',
+        accountIds: [],
+      });
     }
 
     return outcome.result;

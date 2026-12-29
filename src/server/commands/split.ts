@@ -4,6 +4,7 @@ import { categoryKindFor } from '@/server/categorization/engine';
 import type { Db } from '@/server/db/client';
 import { categories, transactions, transactionSources, transactionTags } from '@/server/db/schema';
 import { CommandError, toCommandError } from '@/server/domain/errors';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 
 const splitPartInput = z.object({
   amountCents: z.number().int(),
@@ -24,7 +25,7 @@ export async function splitTransaction(
   const data = splitTransactionInput.parse(input);
 
   try {
-    return await db.transaction(async (tx) => {
+    const res = await db.transaction(async (tx) => {
       // 1. Carrega a transação original (mãe) - consulta interna por ID específico
       const [mother] = await tx
         .select()
@@ -150,8 +151,16 @@ export async function splitTransaction(
         }
       }
 
-      return { splitIds };
+      return { splitIds, accountId: mother.accountId };
     });
+
+    await transactionsChanged(db, {
+      reason: 'edited',
+      accountIds: [res.accountId],
+      transactionIds: res.splitIds,
+    });
+
+    return { splitIds: res.splitIds };
   } catch (err) {
     throw toCommandError(err);
   }
@@ -168,11 +177,12 @@ export async function unsplitTransaction(
   const { transactionId } = unsplitTransactionInput.parse(input);
 
   try {
-    await db.transaction(async (tx) => {
+    const res = await db.transaction(async (tx) => {
       // Consulta interna por ID específico para localizar a transação da divisão
       const [t] = await tx
         .select({
           id: transactions.id,
+          accountId: transactions.accountId,
           parentTransactionId: transactions.parentTransactionId,
           deletedAt: transactions.deletedAt,
         })
@@ -201,6 +211,14 @@ export async function unsplitTransaction(
         .update(transactions)
         .set({ deletedAt: new Date() })
         .where(and(eq(transactions.parentTransactionId, motherId), isNull(transactions.deletedAt)));
+
+      return { accountId: t.accountId, motherId };
+    });
+
+    await transactionsChanged(db, {
+      reason: 'edited',
+      accountIds: [res.accountId],
+      transactionIds: [res.motherId],
     });
   } catch (err) {
     throw toCommandError(err);
