@@ -191,9 +191,10 @@ export async function evaluateLimitsEngine(
     .from(spendingLimits)
     .where(eq(spendingLimits.isActive, true));
 
-  const notices: Notice[] = [];
+  let newNotifications = 0;
 
   for (const limit of activeLimits) {
+    const notices: Notice[] = [];
     const range = getLimitPeriodRange(limit.period, todayDate);
     const spentCents = await getLimitSpent(db, limit, range);
 
@@ -318,9 +319,10 @@ export async function evaluateLimitsEngine(
         }
       }
     }
-  }
 
-  const newNotifications = await emitNotices(db, notices);
+    // Por meta, e não no fim: o despacho já foi gravado, e uma falha na próxima meta perderia o aviso para sempre
+    newNotifications += await emitNotices(db, notices);
+  }
 
   return {
     evaluatedLimits: activeLimits.length,

@@ -391,7 +391,7 @@ export async function runRecurrenceDetection(
 
   let detected = 0;
   let updated = 0;
-  const priceHikeNotices: Notice[] = [];
+  let priceHikes = 0;
   const cancelledNotices: Notice[] = [];
 
   // 5. Avalia cada grupo
@@ -427,7 +427,8 @@ export async function runRecurrenceDetection(
           })
           .where(eq(recurrences.id, existing.id));
 
-        priceHikeNotices.push({
+        // Na hora: o novo valor já foi gravado, e o aumento não seria detectado de novo
+        priceHikes += await emitNotices(db, [{
           type: 'price_hike',
           title: `Aumento detectado: ${existing.description}`,
           message: `O valor subiu de ${formatBRL(existing.amountCents)} para ${formatBRL(latestAmount)} (+${percentual}%).`,
@@ -435,7 +436,7 @@ export async function runRecurrenceDetection(
           entityType: 'recurrence',
           entityId: existing.id,
           fingerprint: `recurrence:${existing.id}:hike:${candidate.lastDate}`,
-        });
+        }]);
       } else if (candidate.lastDate > existing.lastDate) {
         // Atualiza última data e último valor se for mais recente
         await db
@@ -519,7 +520,6 @@ export async function runRecurrenceDetection(
     }
   }
 
-  const priceHikes = await emitNotices(db, priceHikeNotices);
   const cancelled = await emitNotices(db, cancelledNotices);
 
   return {
