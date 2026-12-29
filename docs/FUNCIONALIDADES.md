@@ -251,7 +251,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 | Capacidade | Onde | Pontos que não podem quebrar |
 |---|---|---|
-| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes |
+| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
 | Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Pluggy sobre arquivo mantém a parcela e a categoria da fonte que o arquivo trouxe |
 | Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+categorização+limites; `edited`/`removed`/`cycle` faturas+limites; `recategorized` limites) |
@@ -262,7 +262,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 | Divisão de transação | `commands/split.ts` | A mãe sai de totais e listas (`notSplitParent` em `txLive`) |
 | Recorrências | `recurrences/detector.ts` | Job diário |
 | Limites e alertas | `limits/engine.ts`, `spent.ts`, `suggest.ts` | Disparo idempotente por período (`spending_limit_dispatches`); fuso de São Paulo |
-| Notificações e push | `commands/notifications.ts`, `push/*` | `web-push` com VAPID; o envio roda depois dos jobs. Logs nunca levam o endpoint |
+| Notificações e push | `notifications/*`, `commands/notifications.ts`, `push/*` | Emissão centralizada em `emitNotices` (preferências + `fingerprint`). Fatura avisa de 0 a 3 dias antes do vencimento (uma vez por fatura); falha de conexão emite `sync_error` ao entrar em erro. `web-push` com VAPID roda ao final dos jobs (inclusive na falha); logs nunca levam o endpoint |
 | Investimentos | `investments/*` | Cotações por provedor; snapshots de patrimônio |
 | Projeção de caixa | `cashflow/projection.ts` | — |
 | Início | `home/*` | `getFreeToSpend(db, { today, overview })`: no mês corrente, passe hoje, não o fim do período |
