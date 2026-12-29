@@ -232,6 +232,21 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 
 ---
 
+## Fase 7 — Melhorias de código e design · planos: [`2026-12-29-melhorias-codigo.md`](./superpowers/plans/2026-12-29-melhorias-codigo.md) (M1) e `2026-12-29-melhorias-design.md` (M2, em escrita)
+
+Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer tudo"), a partir da revisão de arquitetura e design. Executado por subagentes, sem trilha A/B. Os PRs ficam prontos e só entram na `main` com autorização do usuário.
+
+| ID | Tarefa | Depende de | Status |
+|---|---|---|---|
+| M1-00 | Next.js 16.5.3 e `npm audit fix` | — | 🟡 em andamento |
+| M1-01 | Módulo "lançamentos mudaram": compra manual entra na fatura; editar reavalia metas | — | 🟡 em andamento |
+| M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | ⬜ |
+| M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ⬜ |
+| M1-04 | Painel de gastos que busca os próprios dados | — | 🟡 em andamento |
+| M1-05 | Peças comuns dos formulários | — | ⬜ |
+
+---
+
 ## Pendências de coordenação
 
 > Formato: `- [ID] pergunta ou pedido objetivo — Agente X, AAAA-MM-DD`. Quem resolver, risca (`~~...~~`) e anota a decisão.
