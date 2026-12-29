@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import {
   differenceInCalendarDays,
   endOfWeek,
@@ -12,11 +12,7 @@ import type { Db } from '@/server/db/client';
 import {
   accounts,
   categories,
-  connections,
-  institutions,
   invoices,
-  notificationPreferences,
-  notifications,
   spendingLimitDispatches,
   spendingLimits,
   transactions,
@@ -24,8 +20,8 @@ import {
 import { addDaysISO, formatDateBR, monthEnd, monthStart, today as getToday } from '@/server/domain/dates';
 import type { LimitPeriod, NotificationType, PaymentMethod } from '@/server/domain/enums';
 import { formatBRL } from '@/server/domain/money';
+import { emitNotices, type Notice } from '@/server/notifications/emit';
 import { buildTxWhere, spendValue } from '@/server/queries/base';
-import { txLive } from '@/server/ledger';
 import type { SpentRow } from './spent';
 
 export type LimitPeriodRange = {
@@ -190,21 +186,12 @@ export async function evaluateLimitsEngine(
 ): Promise<{ evaluatedLimits: number; newNotifications: number }> {
   const todayDate = opts?.today ?? getToday();
 
-  // Preferências de notificação
-  const prefs = await db.select().from(notificationPreferences);
-  const prefsMap = new Map<NotificationType, boolean>();
-  for (const p of prefs) {
-    prefsMap.set(p.type, p.enabled);
-  }
-
-  const isTypeEnabled = (t: NotificationType): boolean => prefsMap.get(t) ?? true;
-
   const activeLimits = await db
     .select()
     .from(spendingLimits)
     .where(eq(spendingLimits.isActive, true));
 
-  let newNotifications = 0;
+  const notices: Notice[] = [];
 
   for (const limit of activeLimits) {
     const range = getLimitPeriodRange(limit.period, todayDate);
@@ -230,6 +217,7 @@ export async function evaluateLimitsEngine(
           );
 
         if (!existing) {
+          // Grava o despacho mesmo se o tipo estiver desativado nas preferências (reativar não dispara avisos antigos)
           await db
             .insert(spendingLimitDispatches)
             .values({
@@ -241,40 +229,29 @@ export async function evaluateLimitsEngine(
             .onConflictDoNothing();
 
           const notifType: NotificationType = t >= 100 ? 'threshold_100' : 'threshold_80';
-          if (isTypeEnabled(notifType)) {
-            const title =
-              t >= 100
-                ? `Limite atingido: ${limit.name}`
-                : `Atenção ao limite: ${limit.name} (${t}%)`;
-            const message = `Você gastou ${formatBRL(spentCents)} de ${formatBRL(limit.amountCents)} (${spentPercent}% do limite no período).`;
-            const actionUrl = buildLimitActionUrl({
-              from: range.from,
-              to: range.to,
-              categoryId: limit.categoryId,
-              paymentMethod: limit.paymentMethod,
-              accountId: limit.accountId,
-            });
-            const fingerprint = `limit:${limit.id}:${range.periodKey}:t:${t}`;
+          const title =
+            t >= 100
+              ? `Limite atingido: ${limit.name}`
+              : `Atenção ao limite: ${limit.name} (${t}%)`;
+          const message = `Você gastou ${formatBRL(spentCents)} de ${formatBRL(limit.amountCents)} (${spentPercent}% do limite no período).`;
+          const actionUrl = buildLimitActionUrl({
+            from: range.from,
+            to: range.to,
+            categoryId: limit.categoryId,
+            paymentMethod: limit.paymentMethod,
+            accountId: limit.accountId,
+          });
+          const fingerprint = `limit:${limit.id}:${range.periodKey}:t:${t}`;
 
-            const inserted = await db
-              .insert(notifications)
-              .values({
-                type: notifType,
-                title,
-                message,
-                actionUrl,
-                entityType: 'spending_limit',
-                entityId: limit.id,
-                channel: 'in_app',
-                fingerprint,
-              })
-              .onConflictDoNothing()
-              .returning({ id: notifications.id });
-
-            if (inserted.length > 0) {
-              newNotifications++;
-            }
-          }
+          notices.push({
+            type: notifType,
+            title,
+            message,
+            actionUrl,
+            entityType: 'spending_limit',
+            entityId: limit.id,
+            fingerprint,
+          });
         }
       }
     }
@@ -313,40 +290,29 @@ export async function evaluateLimitsEngine(
                 })
                 .onConflictDoNothing();
 
-              if (isTypeEnabled('pace_warning')) {
-                const burstDate = addDaysISO(range.from, dEstouro - 1);
-                const daysRemaining = Math.max(1, dEstouro - d);
-                const dailyRateCents = Math.round(spentCents / d);
-                const title = `Ritmo acelerado em ${limit.name}`;
-                const message = `No ritmo atual de ${formatBRL(dailyRateCents)}/dia, você deve atingir o limite em ${daysRemaining} dias (dia ${formatDateBR(burstDate)}).`;
-                const actionUrl = buildLimitActionUrl({
-                  from: range.from,
-                  to: range.to,
-                  categoryId: limit.categoryId,
-                  paymentMethod: limit.paymentMethod,
-                  accountId: limit.accountId,
-                });
-                const fingerprint = `limit:${limit.id}:${range.periodKey}:pace`;
+              const burstDate = addDaysISO(range.from, dEstouro - 1);
+              const daysRemaining = Math.max(1, dEstouro - d);
+              const dailyRateCents = Math.round(spentCents / d);
+              const title = `Ritmo acelerado em ${limit.name}`;
+              const message = `No ritmo atual de ${formatBRL(dailyRateCents)}/dia, você deve atingir o limite em ${daysRemaining} dias (dia ${formatDateBR(burstDate)}).`;
+              const actionUrl = buildLimitActionUrl({
+                from: range.from,
+                to: range.to,
+                categoryId: limit.categoryId,
+                paymentMethod: limit.paymentMethod,
+                accountId: limit.accountId,
+              });
+              const fingerprint = `limit:${limit.id}:${range.periodKey}:pace`;
 
-                const inserted = await db
-                  .insert(notifications)
-                  .values({
-                    type: 'pace_warning',
-                    title,
-                    message,
-                    actionUrl,
-                    entityType: 'spending_limit',
-                    entityId: limit.id,
-                    channel: 'in_app',
-                    fingerprint,
-                  })
-                  .onConflictDoNothing()
-                  .returning({ id: notifications.id });
-
-                if (inserted.length > 0) {
-                  newNotifications++;
-                }
-              }
+              notices.push({
+                type: 'pace_warning',
+                title,
+                message,
+                actionUrl,
+                entityType: 'spending_limit',
+                entityId: limit.id,
+                fingerprint,
+              });
             }
           }
         }
@@ -354,231 +320,10 @@ export async function evaluateLimitsEngine(
     }
   }
 
+  const newNotifications = await emitNotices(db, notices);
+
   return {
     evaluatedLimits: activeLimits.length,
     newNotifications,
   };
-}
-
-/**
- * Avalia alertas gerais do sistema:
- * - fatura vencendo em 3 dias (invoice_due_soon)
- * - consentimento expirando em 15 dias (consent_expiring)
- * - despesa recente fora do padrão (unusual_expense)
- */
-export async function evaluateSystemAlerts(
-  db: Db,
-  opts?: { transactionIds?: string[]; today?: string },
-): Promise<number> {
-  const todayDate = opts?.today ?? getToday();
-
-  const prefs = await db.select().from(notificationPreferences);
-  const prefsMap = new Map<NotificationType, boolean>();
-  for (const p of prefs) {
-    prefsMap.set(p.type, p.enabled);
-  }
-  const isTypeEnabled = (t: NotificationType): boolean => prefsMap.get(t) ?? true;
-
-  let newNotifications = 0;
-
-  // 1. Fatura vencendo em 3 dias
-  if (isTypeEnabled('invoice_due_soon')) {
-    const targetDueDate = addDaysISO(todayDate, 3);
-    const dueSoonInvoices = await db
-      .select({
-        id: invoices.id,
-        dueDate: invoices.dueDate,
-        totalCents: invoices.totalCents,
-        accountId: invoices.accountId,
-        accountName: accounts.name,
-      })
-      .from(invoices)
-      .innerJoin(accounts, eq(accounts.id, invoices.accountId))
-      .where(
-        and(
-          inArray(invoices.status, ['open', 'closed']),
-          eq(invoices.dueDate, targetDueDate),
-          sql`${invoices.totalCents} > 0`,
-        ),
-      );
-
-    for (const inv of dueSoonInvoices) {
-      const fingerprint = `invoice:${inv.id}:due-soon:${inv.dueDate}`;
-      const title = `Fatura vencendo em breve: ${inv.accountName}`;
-      const message = `A fatura no valor de ${formatBRL(inv.totalCents)} vence em 3 dias (${formatDateBR(inv.dueDate)}).`;
-      const actionUrl = `/faturas`;
-
-      const [created] = await db
-        .insert(notifications)
-        .values({
-          type: 'invoice_due_soon',
-          title,
-          message,
-          actionUrl,
-          entityType: 'invoice',
-          entityId: inv.id,
-          channel: 'in_app',
-          fingerprint,
-        })
-        .onConflictDoNothing()
-        .returning({ id: notifications.id });
-
-      if (created) newNotifications++;
-    }
-  }
-
-  // 2. Consentimento de conexão expirando em 15 dias
-  if (isTypeEnabled('consent_expiring')) {
-    const targetDate = addDaysISO(todayDate, 15);
-    const expiringConns = await db
-      .select({
-        id: connections.id,
-        consentExpiresAt: connections.consentExpiresAt,
-        institutionName: institutions.name,
-      })
-      .from(connections)
-      .leftJoin(institutions, eq(institutions.id, connections.institutionId))
-      .where(
-        and(
-          eq(connections.status, 'active'),
-          sql`${connections.consentExpiresAt} is not null`,
-          sql`${connections.consentExpiresAt} >= ${todayDate}`,
-          sql`${connections.consentExpiresAt} <= ${targetDate + 'T23:59:59.999Z'}`,
-        ),
-      );
-
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-    for (const conn of expiringConns) {
-      // Dispara no máximo 1 vez a cada 7 dias por conexão
-      const [recent] = await db
-        .select({ id: notifications.id })
-        .from(notifications)
-        .where(
-          and(
-            eq(notifications.type, 'consent_expiring'),
-            eq(notifications.entityId, conn.id),
-            sql`${notifications.createdAt} >= ${sevenDaysAgo}`,
-          ),
-        );
-
-      if (!recent) {
-        const expiresAt = new Date(conn.consentExpiresAt!);
-        const daysLeft = Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
-        const expiresDateStr = format(expiresAt, 'yyyy-MM-dd');
-        const instLabel = conn.institutionName ?? 'Banco';
-        const title = `Consentimento expirando: ${instLabel}`;
-        const message = `Sua conexão com ${instLabel} expira em ${daysLeft} dias (${formatDateBR(expiresDateStr)}). Reconecte para manter a sincronização.`;
-        const fingerprint = `conn:${conn.id}:expiring:${todayDate}`;
-
-        const [created] = await db
-          .insert(notifications)
-          .values({
-            type: 'consent_expiring',
-            title,
-            message,
-            actionUrl: '/conexoes',
-            entityType: 'connection',
-            entityId: conn.id,
-            channel: 'in_app',
-            fingerprint,
-          })
-          .onConflictDoNothing()
-          .returning({ id: notifications.id });
-
-        if (created) newNotifications++;
-      }
-    }
-  }
-
-  // 3. Gasto fora do padrão (unusual_expense)
-  if (isTypeEnabled('unusual_expense')) {
-    // Transações elegíveis: despesa recente >= R$ 100 (amountCents <= -10000)
-    const txConds = [
-      txLive,
-      eq(transactions.kind, 'expense'),
-      sql`${transactions.amountCents} <= -10000`,
-      sql`${transactions.categoryId} is not null`,
-    ];
-
-    // A janela de 7 dias vale sempre: a primeira sincronização ou a importação de um extrato antigo
-    // trazem meses de histórico, e só despesa recente deve virar aviso.
-    const sinceDate = addDaysISO(todayDate, -7);
-    txConds.push(sql`${transactions.date} >= ${sinceDate}`);
-    txConds.push(sql`${transactions.date} <= ${todayDate}`);
-    if (opts?.transactionIds && opts.transactionIds.length > 0) {
-      txConds.push(inArray(transactions.id, opts.transactionIds));
-    }
-
-    const candidateTxs = await db
-      .select({
-        id: transactions.id,
-        date: transactions.date,
-        amountCents: transactions.amountCents,
-        description: transactions.description,
-        categoryId: transactions.categoryId,
-        categoryName: categories.name,
-      })
-      .from(transactions)
-      .leftJoin(categories, eq(categories.id, transactions.categoryId))
-      .where(and(...txConds));
-
-    for (const tx of candidateTxs) {
-      if (!tx.categoryId) continue;
-
-      const windowStart = addDaysISO(tx.date, -90);
-      const pastExpenses = await db
-        .select({
-          amountCents: transactions.amountCents,
-        })
-        .from(transactions)
-        .where(
-          and(
-            txLive,
-            eq(transactions.categoryId, tx.categoryId),
-            eq(transactions.kind, 'expense'),
-            sql`${transactions.date} >= ${windowStart}`,
-            sql`${transactions.date} <= ${tx.date}`,
-            sql`${transactions.id} <> ${tx.id}`,
-          ),
-        );
-
-      if (pastExpenses.length >= 5) {
-        const values = pastExpenses.map((p) => -p.amountCents);
-        const sum = values.reduce((acc, v) => acc + v, 0);
-        const mean = sum / values.length;
-        const variance =
-          values.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / values.length;
-        const stdDev = Math.sqrt(variance);
-
-        const currentExpense = -tx.amountCents;
-        if (currentExpense > mean + 2 * stdDev) {
-          const fingerprint = `tx:${tx.id}:unusual`;
-          const title = `Gasto fora do padrão: ${tx.description}`;
-          const catLabel = tx.categoryName ?? 'Categoria';
-          const message = `A despesa de ${formatBRL(currentExpense)} é significativamente maior que a sua média em ${catLabel} (${formatBRL(Math.round(mean))}).`;
-          const actionUrl = `/transacoes?q=${encodeURIComponent(tx.description)}`;
-
-          const [created] = await db
-            .insert(notifications)
-            .values({
-              type: 'unusual_expense',
-              title,
-              message,
-              actionUrl,
-              entityType: 'transaction',
-              entityId: tx.id,
-              channel: 'in_app',
-              fingerprint,
-            })
-            .onConflictDoNothing()
-            .returning({ id: notifications.id });
-
-          if (created) newNotifications++;
-        }
-      }
-    }
-  }
-
-  return newNotifications;
 }

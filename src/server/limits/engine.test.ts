@@ -4,9 +4,7 @@ import { createTestDb } from '../../../tests/helpers/db';
 import {
   accounts,
   categories,
-  connections,
   institutions,
-  invoices,
   notifications,
   spendingLimitDispatches,
   spendingLimits,
@@ -16,7 +14,6 @@ import { seedBase } from '../db/seed';
 import {
   buildLimitActionUrl,
   evaluateLimitsEngine,
-  evaluateSystemAlerts,
   getLimitPeriodRange,
   getLimitSpent,
 } from './engine';
@@ -378,138 +375,5 @@ describe('limits engine (A4-02)', () => {
     // Idempotência
     const res2 = await evaluateLimitsEngine(db, { today: '2026-10-11' });
     expect(res2.newNotifications).toBe(0);
-  });
-
-  it('avalia alertas de sistema: fatura vencendo, consentimento expirando e gasto fora do padrão', async () => {
-    const db = await createTestDb();
-    await seedBase(db);
-
-    const [inst] = await db.select().from(institutions).limit(1);
-    const [acc] = await db
-      .insert(accounts)
-      .values({
-        institutionId: inst!.id,
-        name: 'Cartão Teste',
-        type: 'credit_card',
-        balanceCents: 0,
-      })
-      .returning();
-
-    // 1. Fatura vencendo em 3 dias (hoje: 2026-10-10, vencimento: 2026-10-13)
-    await db.insert(invoices).values({
-      accountId: acc!.id,
-      referenceMonth: '2026-10-01',
-      closingDate: '2026-10-06',
-      dueDate: '2026-10-13',
-      totalCents: 45000,
-      status: 'closed',
-    });
-
-    // 2. Conexão com consentimento expirando em 10 dias (< 15 dias)
-    await db.insert(connections).values({
-      provider: 'pluggy',
-      institutionId: inst!.id,
-      externalId: 'conn-alert-1',
-      status: 'active',
-      consentExpiresAt: new Date('2026-10-20T12:00:00Z'),
-    });
-
-    // 3. Gasto fora do padrão:
-    // Categoria com 5 despesas anteriores com média de R$ 50,00 e desvio baixo
-    const [cat] = await db
-      .insert(categories)
-      .values({
-        name: 'Café da Manhã',
-        slug: 'cafe-teste',
-        kind: 'expense',
-        icon: 'coffee',
-        color: '#773300',
-      })
-      .returning();
-
-    for (let i = 1; i <= 5; i++) {
-      await db.insert(transactions).values({
-        accountId: acc!.id,
-        date: `2026-09-0${i}`,
-        amountCents: -5000, // R$ 50
-        currency: 'BRL',
-        descriptionRaw: 'Padaria',
-        description: 'Padaria',
-        kind: 'expense',
-        paymentMethod: 'debit_card',
-        status: 'posted',
-        categoryId: cat!.id,
-      });
-    }
-
-    // Transação anormal recente de R$ 500,00 (50000 centavos >= 10000 e > 50 + 2*0)
-    const [unusualTx] = await db
-      .insert(transactions)
-      .values({
-        accountId: acc!.id,
-        date: '2026-10-09',
-        amountCents: -50000,
-        currency: 'BRL',
-        descriptionRaw: 'Banquete de Luxo',
-        description: 'Banquete de Luxo',
-        kind: 'expense',
-        paymentMethod: 'debit_card',
-        status: 'posted',
-        categoryId: cat!.id,
-      })
-      .returning();
-
-    const notifsCount = await evaluateSystemAlerts(db, {
-      today: '2026-10-10',
-      transactionIds: [unusualTx!.id],
-    });
-    expect(notifsCount).toBe(3);
-
-    const allNotifs = await db.select().from(notifications);
-    const types = allNotifs.map((n) => n.type);
-    expect(types).toContain('invoice_due_soon');
-    expect(types).toContain('consent_expiring');
-    expect(types).toContain('unusual_expense');
-  });
-
-  it('não avisa gasto fora do padrão em transação antiga trazida por sincronização ou importação', async () => {
-    const db = await createTestDb();
-    await seedBase(db);
-
-    const [inst] = await db.select().from(institutions).limit(1);
-    const [acc] = await db
-      .insert(accounts)
-      .values({ institutionId: inst!.id, name: 'Conta', type: 'checking', balanceCents: 0 })
-      .returning();
-    const [cat] = await db
-      .insert(categories)
-      .values({ name: 'Padaria', slug: 'padaria-antiga', kind: 'expense', icon: 'coffee', color: '#773300' })
-      .returning();
-
-    const base = {
-      accountId: acc!.id,
-      currency: 'BRL',
-      kind: 'expense' as const,
-      paymentMethod: 'debit_card' as const,
-      status: 'posted' as const,
-      categoryId: cat!.id,
-    };
-    for (let i = 1; i <= 5; i++) {
-      await db.insert(transactions).values({
-        ...base,
-        date: `2026-07-0${i}`,
-        amountCents: -5000,
-        descriptionRaw: 'Padaria',
-        description: 'Padaria',
-      });
-    }
-    // Despesa anormal de dois meses atrás, vinda no lote do primeiro sync
-    const [oldTx] = await db
-      .insert(transactions)
-      .values({ ...base, date: '2026-08-10', amountCents: -50000, descriptionRaw: 'Banquete', description: 'Banquete' })
-      .returning();
-
-    const count = await evaluateSystemAlerts(db, { today: '2026-10-10', transactionIds: [oldTx!.id] });
-    expect(count).toBe(0);
   });
 });

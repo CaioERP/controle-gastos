@@ -34,7 +34,7 @@ const NOTIFICATION_DESCRIPTIONS: Record<NotificationType, string> = {
   threshold_100: 'Alerta imediato quando uma meta de gastos for ultrapassada',
   pace_warning: 'Projeção linear que indica se o limite será estourado no ritmo atual',
   unusual_expense: 'Transações com valores atipicamente altos para a respectiva categoria',
-  invoice_due_soon: 'Lembrete de faturas com vencimento nos próximos 3 dias',
+  invoice_due_soon: 'Lembrete de faturas com vencimento em até 3 dias',
   consent_expiring: 'Avisos sobre conexões do Open Finance próximas de expirar (15 dias)',
   sync_error: 'Falhas de comunicação ou autenticação nas conexões bancárias',
   price_hike: 'Identificação de aumentos de preço em assinaturas e recorrências',

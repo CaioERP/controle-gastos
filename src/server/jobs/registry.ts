@@ -149,12 +149,6 @@ export async function runJob(
       })
       .where(eq(syncRuns.id, syncRunId));
 
-    try {
-      await sendPendingPush(db);
-    } catch (pushErr) {
-      logServerError('jobs', pushErr, { action: 'sendPendingPush' });
-    }
-
     return { syncRunId, result };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -167,5 +161,11 @@ export async function runJob(
       })
       .where(eq(syncRuns.id, syncRunId));
     throw err;
+  } finally {
+    try {
+      await sendPendingPush(db);
+    } catch (pushErr) {
+      logServerError('jobs', pushErr, { action: 'sendPendingPush' });
+    }
   }
 }
