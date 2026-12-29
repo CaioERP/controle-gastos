@@ -238,12 +238,12 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 
 | ID | Tarefa | Depende de | Status |
 |---|---|---|---|
-| M1-00 | Next.js 16.5.3 e `npm audit fix` | — | 🟡 em andamento |
+| M1-00 | Next.js 16.5.3 e `npm audit fix` | — | 🟡 PR #108 em revisão |
 | M1-01 | Módulo "lançamentos mudaram": compra manual entra na fatura; editar reavalia metas | — | 🟡 em andamento |
-| M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | ⬜ |
+| M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | 🟡 em andamento |
 | M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ⬜ |
 | M1-04 | Painel de gastos que busca os próprios dados | — | 🟡 em andamento |
-| M1-05 | Peças comuns dos formulários | — | ⬜ |
+| M1-05 | Peças comuns dos formulários | — | 🟡 em andamento |
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ⬜ |
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ⬜ |
 | M2-03 | Transações no celular | M2-02 | ⬜ |
