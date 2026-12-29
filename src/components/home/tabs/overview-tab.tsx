@@ -179,7 +179,7 @@ export async function OverviewTab({ searchParams }: OverviewTabProps) {
       <SectionCard
         title="Evolução mensal"
         description="Últimos 6 meses, empilhado por categoria."
-        className="hidden md:block"
+        className="hidden md:flex"
       >
         <DynamicMonthlyStacked series={monthly} />
       </SectionCard>
