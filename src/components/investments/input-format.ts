@@ -1,3 +1,5 @@
+import { toCents } from '@/server/domain/money';
+
 // Conversões puras usadas pelos formulários e gráficos de investimentos (sem acesso a banco).
 
 const MAX_QTY_DECIMALS = 8; // coluna numeric(20, 8)
@@ -42,6 +44,16 @@ export function quantityToInput(stored: string): string {
   const [intPart = '0', fracPart = ''] = stored.trim().split('.');
   const frac = fracPart.replace(/0+$/, '');
   return frac ? `${intPart},${frac}` : intPart;
+}
+
+/** Converte texto monetário em centavos ou retorna `null` quando vazio ou inválido. */
+export function parseCentsInput(raw: string): number | null {
+  if (!raw.trim()) return null;
+  try {
+    return toCents(raw);
+  } catch {
+    return null;
+  }
 }
 
 /** Centavos → texto editável em pt-BR sem float ("123456" → "1234,56"). */
