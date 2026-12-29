@@ -18,7 +18,10 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:fixtures": "tsx tests/fixtures/load-cli.ts",
     "db:wipe": "tsx scripts/db-wipe.ts",
-    "db:reset": "npm run db:wipe && npm run db:migrate && npm run db:seed && npm run db:fixtures"
+    "db:reset": "npm run db:wipe && npm run db:migrate && npm run db:seed && npm run db:fixtures",
+    "local:setup": "node scripts/local/setup.mjs",
+    "local:deploy": "node scripts/local/deploy.mjs",
+    "local:backup": "node scripts/local/backup.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
