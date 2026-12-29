@@ -68,9 +68,11 @@ function ManualHoldingForm({
       }
       const qty = parseQuantityInput(quantity);
       if (!qty.ok) next.quantity = qty.message;
-      if (parseCentsInput(invested) === null) next.invested = 'Valor monetário inválido';
+      if (parseCentsInput(invested) === null) {
+        next.invested = invested.trim() ? 'Valor monetário inválido' : 'Informe o valor aplicado';
+      }
       if (parseCentsInput(currentValue) === null) {
-        next.currentValue = 'Valor monetário inválido';
+        next.currentValue = currentValue.trim() ? 'Valor monetário inválido' : 'Informe o valor bruto atual';
       }
       return next;
     },
@@ -256,7 +258,12 @@ export function ManualHoldingDialog({ holding, accounts, trigger }: ManualHoldin
       />
 
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        {open && <ManualHoldingForm key={holding?.id ?? 'new'} holding={holding} accounts={accounts} onClose={() => setOpen(false)} />}
+        <ManualHoldingForm
+          key={holding?.id ?? 'new'}
+          holding={holding}
+          accounts={accounts}
+          onClose={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );

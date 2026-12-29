@@ -52,15 +52,17 @@ function InvestmentTxForm({
 
       const amountCents = parseCentsInput(amount);
       if (amountCents === null) {
-        next.amount = 'Valor monetário inválido';
+        next.amount = amount.trim() ? 'Valor monetário inválido' : 'Informe o valor da operação';
       } else if (amountCents <= 0) {
         next.amount = 'O valor deve ser maior que zero';
       }
 
       if (tax.trim()) {
         const taxCents = parseCentsInput(tax);
-        if (taxCents === null || taxCents < 0) {
+        if (taxCents === null) {
           next.tax = 'Valor monetário inválido';
+        } else if (taxCents < 0) {
+          next.tax = 'O imposto retido não pode ser negativo';
         } else if (amountCents !== null && amountCents > 0 && taxCents > amountCents) {
           next.tax = 'O imposto retido não pode ser maior que o valor bruto';
         }
@@ -80,7 +82,7 @@ function InvestmentTxForm({
     action: () => {
       const amountCents = toCents(amount);
       const taxCents = tax.trim() ? toCents(tax) : 0;
-      const unitPriceCents = unitPrice.trim() ? toCents(unitPrice) : null;
+      const unitPriceCents = showTradeFields && unitPrice.trim() ? toCents(unitPrice) : null;
       const qtyResult = showTradeFields && quantity.trim() ? parseQuantityInput(quantity) : null;
 
       return recordInvestmentTransactionAction({
@@ -90,7 +92,7 @@ function InvestmentTxForm({
         amountCents,
         taxCents,
         quantity: qtyResult && qtyResult.ok ? qtyResult.value : null,
-        unitPriceCents: showTradeFields ? unitPriceCents : null,
+        unitPriceCents,
         description: description.trim() || null,
       });
     },
@@ -259,14 +261,12 @@ export function InvestmentTxDialog({
       />
 
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <InvestmentTxForm
-            holdings={holdings}
-            defaultHoldingId={defaultHoldingId}
-            defaultType={defaultType}
-            onClose={() => setOpen(false)}
-          />
-        )}
+        <InvestmentTxForm
+          holdings={holdings}
+          defaultHoldingId={defaultHoldingId}
+          defaultType={defaultType}
+          onClose={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );

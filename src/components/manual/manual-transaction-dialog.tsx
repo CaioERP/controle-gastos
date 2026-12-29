@@ -280,7 +280,7 @@ export function ManualTransactionDialog({ accounts, categories, today }: ManualT
           </DialogDescription>
         </DialogHeader>
 
-        {!open ? null : accounts.length === 0 ? (
+        {accounts.length === 0 ? (
           <div className="space-y-4 py-4">
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
               <p className="font-medium">Nenhuma conta manual disponível</p>

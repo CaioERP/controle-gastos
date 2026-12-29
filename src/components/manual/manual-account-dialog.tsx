@@ -224,7 +224,7 @@ export function ManualAccountDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        {open && <ManualAccountForm onClose={() => setOpen(false)} />}
+        <ManualAccountForm onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
