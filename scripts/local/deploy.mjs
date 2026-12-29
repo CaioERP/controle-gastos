@@ -2,6 +2,7 @@
 // build → cópia para releases/ → backup → migrations → troca de versão → confere se subiu (senão, volta).
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { loadEnvFile } from 'node:process';
 import { ENV_FILE, HOME, PORT } from './home.mjs';
@@ -23,12 +24,13 @@ function setCurrent(release) {
   renameSync(`${currentFile}.tmp`, currentFile);
 }
 
-function build(release) {
+async function build(release) {
   // O banco em memória impede o build de abrir o PGlite de desenvolvimento, que aceita um processo só.
   node(['node_modules/next/dist/bin/next', 'build'], { LOCAL_RELEASE: 'true', DATABASE_URL: 'pglite://memory' });
   const target = join(HOME, 'releases', release);
-  // dereference: o Next cria links em .next/node_modules que não sobrevivem à mudança de pasta.
-  cpSync(join(ROOT, '.next/standalone'), target, { recursive: true, dereference: true });
+  // O Next cria links em .next/node_modules. Só o `cp` assíncrono os troca por cópias: o `cpSync` ignora
+  // `dereference` nos links internos, e a versão instalada ficaria presa à pasta de build do repositório.
+  await cp(join(ROOT, '.next/standalone'), target, { recursive: true, dereference: true });
   cpSync(join(ROOT, '.next/static'), join(target, '.next/static'), { recursive: true });
   cpSync(join(ROOT, 'public'), join(target, 'public'), { recursive: true });
   // A configuração vem só do app.env. Os .env do repositório são de desenvolvimento.
@@ -60,7 +62,7 @@ async function main() {
   console.log(`Publicando ${release} (branch ${git('branch', '--show-current')})`);
 
   mkdirSync(join(HOME, 'releases'), { recursive: true });
-  build(release);
+  await build(release);
 
   loadEnvFile(ENV_FILE);
   node([join(import.meta.dirname, 'backup.mjs')], { APP_HOME: HOME });
