@@ -2,9 +2,9 @@
 
 > **Fonte única de status.** Editado **somente no checkout de integração** (`controle-gastos/`, branch `main`) — ver `AGENTS.md` §3.
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
-> **Última atualização por:** Coordenador / Revisor (2026-11-28 — revisão dos guias com o estado atual).
+> **Última atualização por:** Coordenador / Revisor (2026-12-29 — app instalado no PC no lugar da nuvem).
 >
-> **Prioridade atual:** Fase 5 (deploy). O P5-00 (Vercel Hobby + Supabase + cron num Worker da Cloudflare) está em revisão no PR #106 e depende da H-06 do usuário para ir ao ar. PR #105 (remoção de código sem uso) também aguarda revisão. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
+> **Prioridade atual:** Fase 5 (deploy). O app vai rodar no PC do usuário, com PostgreSQL e acesso por Tailscale (PR #107, em revisão; substitui o #106, fechado). Falta a H-06 do usuário para instalar. PR #105 (remoção de código sem uso) também aguarda revisão. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
 
 **Legenda:** ⬜ livre · 🟡 em andamento (quem) · 🔴 bloqueada (motivo em Pendências) · ✅ concluída · ⏸️ fora do escopo por enquanto
 
@@ -42,7 +42,7 @@ Se o usuário ainda não fez H-01/H-02, o Agente A adianta A1-06 e A1-08, que n�
 | H-03 | Criar chave da Claude API; colocar `ANTHROPIC_API_KEY` no `.env.local` | — | ⏸️ adiada: IA fora do escopo por enquanto (decisão do usuário, 2026-10-20) |
 | H-04 | Exportar 1 fatura e 1 extrato de cada banco (PDF/CSV/OFX) para `.data/samples/` | Fase 2 | ⬜ |
 | H-05 | Conectar Inter/PagBank no Meu Pluggy quando abrir as contas | — | ⬜ |
-| H-06 | Criar o Supabase e o projeto na Vercel, cadastrar variáveis e subir o Worker de cron (passo a passo em `docs/DEPLOY.md`) | PR #106 | ⬜ |
+| H-06 | Informar a senha do PostgreSQL e a senha nova do app, confirmar o aviso de administrador do Windows e instalar o Tailscale no celular (passo a passo em `docs/LOCAL.md`) | PR #107 | ⬜ |
 | H-07 | Revisar a fila de categorização nas primeiras semanas | Após M1 | ⬜ |
 
 ---
@@ -222,13 +222,13 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 | B4-02 | Tela de assinaturas (`/assinaturas`) | B | P4-00, A4-01 | ✅ (#66, via #68) |
 | B4-03 | Tela de projeção (`/projecao`) | B | P4-00, A4-03 | ✅ (#67, via #68) |
 | B4-04 | Tela de perguntas / chat (`/perguntas`) | B | — | ⏸️ fora do escopo por enquanto (IA desligada); ver MELHORIAS |
-| P5-00 | Detalhar a Fase 5 — hospedagem decidida: **Vercel Hobby + Supabase + cron num Worker da Cloudflare**, tudo grátis (usuário, 2026-11-19). Coordenador detalha e implementa A5-01/A5-02 num PR só | forte | Fase 4 (ou antes, se o usuário quiser deploy cedo) | 🟡 Coordenador — PR #106 em revisão |
-| A5-01 | Banco Supabase, driver de produção, migrations no deploy | A | P5-00, H-06 | 🟡 no PR #106 |
-| A5-02 | Jobs agendados na hospedagem, webhook Pluggy, segredos | A | A5-01 | 🟡 no PR #106 |
+| P5-00 | Detalhar a Fase 5 — decidido: **app no PC do usuário + PostgreSQL + Tailscale** (usuário, 2026-12-29), no lugar de Vercel + Supabase + Cloudflare | forte | Fase 4 (ou antes, se o usuário quiser deploy cedo) | 🟡 Coordenador — PR #107 em revisão |
+| A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | 🟡 no PR #107 |
+| A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | 🟡 no PR #107 |
 | B5-01 | Endurecimento da autenticação e PWA | B | P5-00 | ✅ autenticação no PR #75 (2FA, limite de tentativas, cabeçalhos); o PWA passou para a B6-07 |
 | B5-02 | CI no GitHub Actions (check + e2e) | B | P5-00, H-06 | ⬜ |
-| A5-03 | Copiar dados do PGlite local para o Supabase (cópia única, com confirmação) | A | A5-01, H-06 | ⬜ |
-| A5-04 | Pendências de produção: limite de tentativas de login no banco e backup do Supabase (`pg_dump` agendado) | A | A5-01 | ⬜ |
+| A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | 🟡 script no PR #107; cópia real espera a H-06 |
+| A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | 🟡 no PR #107 |
 
 ---
 
@@ -272,4 +272,4 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 - [Revisão F6.2 #98–#102] 🟢 restantes (`InstitutionSection` e `CrosstabMobile` são removidos no PR #105, em revisão): `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
 - [Revisão F6.2 #104] 🟡 B6-21: o streaming do Início não acontece — os `<Suspense>` envolvem componentes que já recebem os dados prontos; para o herói aparecer antes, cada seção precisa virar Server Component assíncrono com a própria consulta. 🟢 o `opacity-60` dos filtros vale só para os chips — Coordenador, 2026-10-24
 - [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
-- [P5-00 → PR #106] O README ("Pondo online", passo 3) ainda manda configurar na Vercel um cron por job. Com o #106, o agendamento passa a ser o Worker da Cloudflare chamando `/api/jobs/due`: ao mesclar, apontar o README para `docs/DEPLOY.md` — Coordenador, 2026-11-28
+- [Segurança] 🟠 Next.js 16.4.2 tem avisos moderados no `npm audit`, corrigidos na 16.5.3; `es-toolkit` (alto) e `semver` (moderado) têm correção por `npm audit fix`. Fazer num PR próprio — Coordenador, 2026-12-29
