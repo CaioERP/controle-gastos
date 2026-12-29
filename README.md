@@ -5,7 +5,7 @@ Sistema pessoal que consolida bancos, cartões e investimentos, classifica os ga
 - **Fontes de dados:** Open Finance via Meu Pluggy (automático), importação de arquivos (OFX e CSV do Nubank) e lançamento manual
 - **Visões:** agregada, por instituição e por conta/cartão; gastos por categoria e por forma de pagamento (débito, crédito à vista, parcelado, Pix…)
 - **Telas:** transações, revisão de categorias, faturas, limites, assinaturas, projeção de caixa, investimentos, patrimônio e análise
-- **Stack:** Next.js 16 + TypeScript · PostgreSQL (PGlite local, Supabase em produção) · Drizzle · Tailwind/shadcn
+- **Stack:** Next.js 16 + TypeScript · PostgreSQL (PGlite em desenvolvimento) · Drizzle · Tailwind/shadcn
 
 > Feito para **um único usuário**: cada pessoa roda a sua própria cópia, com o seu banco de dados e as suas credenciais. Não existe cadastro nem conta compartilhada.
 
@@ -59,31 +59,11 @@ Sem Pluggy, o app funciona com **importação de arquivos** (tela Importar): ext
 
 Para atualizar preços de ações, FIIs e cripto na tela de investimentos, preencha `BRAPI_TOKEN` ([brapi.dev](https://brapi.dev)) e `COINGECKO_API_KEY` ([CoinGecko](https://www.coingecko.com/en/api)). Sem eles, o resto do app funciona normalmente.
 
-### 5. Uso no dia a dia: rode em modo de produção
+### 5. Uso no dia a dia: app instalado
 
-O `npm run dev` serve para programar: ele compila cada tela na hora e fica de 5 a 60 vezes mais lento. Medido com os dados fictícios, o Início leva ~1,1 s em dev e ~0,18 s em produção. Para usar o app no dia a dia na sua máquina:
+O `npm run dev` serve para programar: ele compila cada tela na hora e fica de 5 a 60 vezes mais lento. Para usar o app de verdade, instale-o no PC: ele sobe com o Windows em <http://localhost:4310>, faz backup diário e abre no celular pelo Tailscale. Passo a passo em [`docs/LOCAL.md`](docs/LOCAL.md).
 
-```bash
-npm run build   # de novo só quando atualizar o código
-npm start       # http://localhost:3000
-```
-
-Em produção o login é obrigatório, mesmo localmente: configure `APP_PASSWORD_HASH` e `SESSION_SECRET` (seção "Segurança e login"). O agendador interno roda junto.
-
-## Pondo online
-
-O app pode ficar na internet desde que o login esteja configurado (próxima seção). Em produção ele **não abre** sem `APP_PASSWORD_HASH` e `SESSION_SECRET`.
-
-1. **Banco:** crie um projeto no [Supabase](https://supabase.com) (ou qualquer PostgreSQL) e use a connection string em `DATABASE_URL`. Aplique a estrutura uma vez, da sua máquina:
-   ```bash
-   DATABASE_URL="postgres://..." npm run db:migrate
-   DATABASE_URL="postgres://..." npm run db:seed
-   ```
-2. **Variáveis na hospedagem:** `DATABASE_URL`, `APP_PASSWORD_HASH`, `SESSION_SECRET`, `APP_TOTP_SECRET` (recomendado), `CRON_SECRET`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET` e, se quiser, as chaves de cotação. **Não** defina `AUTH_DISABLED`.
-3. **Tarefas agendadas** (sincronização, faturas, alertas, cotações):
-   - Num servidor que fica ligado (Railway, VPS, Docker), o agendador interno roda sozinho com `npm run build && npm start`.
-   - Na Vercel, o agendador interno fica desligado. Configure um cron que chame `POST /api/jobs/<nome>` com o cabeçalho `Authorization: Bearer <CRON_SECRET>`. Os nomes e intervalos estão em `src/server/jobs/registry.ts` (por exemplo, `sync-all` a cada 6 h).
-4. **Webhook do Pluggy (opcional):** cadastre `https://<seu-dominio>/api/webhooks/pluggy?secret=<PLUGGY_WEBHOOK_SECRET>` no dashboard da Pluggy para o app sincronizar assim que o Pluggy atualizar uma conexão.
+O app não foi pensado para ficar aberto na internet. Se um dia for, a branch `deploy/P5-vercel` guarda a versão para Vercel + Supabase.
 
 ## Segurança e login
 

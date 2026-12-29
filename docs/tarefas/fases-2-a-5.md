@@ -114,18 +114,12 @@ Limites e orçamentos (B4-01: criar, editar e pausar limites por categoria e/ou 
 
 ---
 
-## Fase 5 — Deploy (GitHub + Supabase + hospedagem a definir)
+## Fase 5 — App no ar
 
-> **Desatualizado:** o banco de produção passou a ser o Supabase e a hospedagem (Vercel ou Railway) ainda não foi escolhida. O texto abaixo ainda cita Neon e Vercel Cron; a P5-00 reescreve esta seção quando a hospedagem for decidida.
+> **Decisão do usuário (2026-12-29):** o app roda no próprio PC, com acesso pelo Tailscale. Substitui Vercel + Supabase + Cloudflare (PR #106, fechado sem merge). Guia: [`../LOCAL.md`](../LOCAL.md). Plano: `../superpowers/plans/2026-12-29-app-local-tailscale.md`.
 
-### P5-00 — Detalhar a Fase 5 (modelo forte)
-Pode ser antecipada se o usuário quiser acessar pelo celular fora de casa. Verificar limites atuais dos planos gratuitos da Vercel e do Neon (duração de funções, número de crons).
-
-### A5-01 — Banco Neon e migrations no deploy
-`DATABASE_URL` do Neon (com pooling); migrations rodando no build ou num passo separado de CI; script para **migrar os dados do PGlite local para o Neon** (dump/restore), executado uma única vez com confirmação do usuário.
-
-### A5-02 — Vercel Cron, webhook Pluggy e segredos
-`vercel.json` com os crons (`/api/jobs/sync-all` etc.) usando `CRON_SECRET`; cadastrar o webhook na Pluggy apontando para `/api/webhooks/pluggy?secret=...`; todas as variáveis de ambiente no painel da Vercel; nada de segredo no repositório.
+### P5-00, A5-01 a A5-04 — Instalação, banco, dados e backup
+Cobertos pelo plano acima: PostgreSQL local, cópia única dos dados do PGlite, versões com volta automática, início com o Windows e backup diário. O limite de tentativas de login continua em memória, suficiente com um servidor só.
 
 ### B5-01 — Endurecimento da autenticação e PWA
 Limite de tentativas de login (ex.: 5 por 15 min por IP), cookies `secure`, cabeçalhos de segurança (CSP, HSTS), 2FA/passkey (ver MELHORIAS), manifest + ícones para instalar no celular.

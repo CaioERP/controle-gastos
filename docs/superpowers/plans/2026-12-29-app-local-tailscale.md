@@ -31,4 +31,4 @@
 - [x] **2. Cópia dos dados.** `scripts/local/copy-pglite.ts <pasta-pglite>`: migra uma cópia temporária da origem, insere numa transação só e compara contagem e md5 por tabela antes do commit.
 - [x] **3. Execução.** `next.config.ts` (`LOCAL_RELEASE=true` → standalone), `scripts/local/supervisor.mjs`, `scripts/local/deploy.mjs` (`npm run local:deploy`), `scripts/local/backup.mjs` (`npm run local:backup`).
 - [ ] **4. Instalação.** `scripts/local/setup.mjs` (papel, banco e `app.env`), `scripts/local/install-tasks.ps1` (tarefas do Windows, uma confirmação de administrador), `tailscale serve`.
-- [ ] **5. Documentação.** `docs/LOCAL.md`; pasta única em `AGENTS.md`, `COORDENACAO.md` e `PROMPTS.md`; decisão registrada em `PLANO.md`, `FUNCIONALIDADES.md`, `fases-2-a-5.md` e no quadro; PR #106 fechado.
+- [x] **5. Documentação.** `docs/LOCAL.md`; pasta única em `AGENTS.md`, `COORDENACAO.md` e `PROMPTS.md`; decisão registrada em `PLANO.md`, `FUNCIONALIDADES.md`, `fases-2-a-5.md` e no quadro; PR #106 fechado.
