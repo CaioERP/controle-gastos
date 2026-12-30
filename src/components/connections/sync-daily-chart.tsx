@@ -13,7 +13,7 @@ type SyncDailyChartProps = {
 const chartConfig: ChartConfig = {
   createdCount: {
     label: 'Transações novas',
-    color: 'hsl(var(--primary))',
+    color: 'var(--primary)',
   },
 };
 

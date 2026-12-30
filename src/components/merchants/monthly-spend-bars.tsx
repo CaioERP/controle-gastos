@@ -87,7 +87,8 @@ export function MonthlySpendBars({ monthly, currentMonth, className }: MonthlySp
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
-                fill={entry.isCurrent ? 'var(--primary)' : 'hsl(var(--primary) / 0.5)'}
+                fill="var(--primary)"
+                fillOpacity={entry.isCurrent ? 1 : 0.5}
               />
             ))}
           </Bar>

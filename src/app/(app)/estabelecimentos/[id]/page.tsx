@@ -16,6 +16,7 @@ import { Section } from '@/components/layout/section';
 import { Money } from '@/components/format/money';
 import { MonthlySpendBars } from '@/components/merchants/monthly-spend-bars';
 import { HorizontalBars } from '@/components/charts/horizontal-bars';
+import { NEUTRAL_COLOR, paymentMethodColor } from '@/components/charts/palette';
 import { MerchantActions } from '@/components/merchants/merchant-actions';
 import { TransactionList } from '@/components/transactions/transaction-list';
 import { cn } from '@/lib/utils';
@@ -145,7 +146,7 @@ export default async function MerchantDetailPage({ params }: Props) {
                   <HorizontalBars
                     items={history.byPaymentMethod.map((item) => ({
                       ...item,
-                      color: item.color ?? 'hsl(var(--primary))',
+                      color: paymentMethodColor(item.key),
                       href: `/transacoes?estab=${history.merchant.id}&forma=${item.key}`,
                     }))}
                     totalCents={history.last12.totalCents}
@@ -164,7 +165,7 @@ export default async function MerchantDetailPage({ params }: Props) {
                   <HorizontalBars
                     items={history.byAccount.map((item) => ({
                       ...item,
-                      color: item.color ?? 'hsl(var(--primary))',
+                      color: item.color ?? NEUTRAL_COLOR,
                       href: `/transacoes?estab=${history.merchant.id}&contas=${item.key}`,
                     }))}
                     totalCents={history.last12.totalCents}
