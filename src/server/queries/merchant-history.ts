@@ -190,9 +190,10 @@ export async function listMerchantsWithSpend(
     .having(sql`sum(${spendValue}) > 0`)
     .orderBy(desc(sql`sum(${spendValue})`));
 
+  // O filtro exige merchantId e a chave estrangeira garante o estabelecimento: aqui nunca vem vazio.
   return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
+    id: r.id!,
+    name: r.name!,
     categoryName: r.categoryName ?? null,
     totalCents: Number(r.totalCents),
     count: Number(r.count),

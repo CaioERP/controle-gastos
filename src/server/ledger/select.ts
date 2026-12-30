@@ -1,4 +1,4 @@
-import { eq, sql, type SQL } from 'drizzle-orm';
+import { eq, sql, type ColumnsSelection, type SQL } from 'drizzle-orm';
 import { alias, type PgSelect } from 'drizzle-orm/pg-core';
 import {
   accounts,
@@ -30,9 +30,26 @@ export const incomeValue = sql<number>`case when ${transactions.kind} = 'income'
 
 export type LedgerJoin = 'category' | 'parentCategory' | 'institution' | 'merchant';
 
+/**
+ * O que cada tabela pode devolver depois da junção. Conta e instituição são obrigatórias no schema; o resto
+ * pode vir vazio. Sem isto o Drizzle infere `never` nas colunas juntadas e o TypeScript para de conferi-las.
+ */
+type LedgerNullability = {
+  transactions: 'not-null';
+  accounts: 'not-null';
+  institutions: 'not-null';
+  invoices: 'nullable';
+  categories: 'nullable';
+  parent_categories: 'nullable';
+  merchants: 'nullable';
+};
+
 /** Junta conta e fatura sempre; o resto só quando pedido. Ninguém mais escreve esses joins à mão. */
-export function joinLedger<T extends PgSelect>(query: T, joins: readonly LedgerJoin[] = []): T {
-  let q = query
+export function joinLedger<S extends ColumnsSelection>(
+  query: PgSelect<'transactions', S, 'partial', { transactions: 'not-null' }>,
+  joins: readonly LedgerJoin[] = [],
+): PgSelect<'transactions', S, 'partial', LedgerNullability> {
+  let q = (query as unknown as PgSelect)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(invoices, eq(invoices.id, transactions.invoiceId)) as unknown as PgSelect;
   const set = new Set(joins);
@@ -48,5 +65,5 @@ export function joinLedger<T extends PgSelect>(query: T, joins: readonly LedgerJ
   if (set.has('merchant')) {
     q = q.leftJoin(merchants, eq(merchants.id, transactions.merchantId)) as unknown as PgSelect;
   }
-  return q as unknown as T;
+  return q as unknown as PgSelect<'transactions', S, 'partial', LedgerNullability>;
 }
