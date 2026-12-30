@@ -34,10 +34,20 @@ function extractCreditDay(raw: string | null | undefined): number | null {
   return parseInt(iso.slice(8, 10), 10);
 }
 
-function normalizeReserve(reserve: PluggyReservedBalance): AccountReserve {
+/** null = caixinha sem valor informado. */
+function normalizeReserve(reserve: PluggyReservedBalance): AccountReserve | null {
+  const bands = reserve.availableAmounts;
+  if (!bands) return null;
+
+  let amountCents = 0;
+  for (const { amount } of bands) {
+    if (amount == null) return null;
+    amountCents += toCents(amount);
+  }
+
   // Só há uma taxa a mostrar quando todas as faixas rendem o mesmo
   const rates = new Set(
-    reserve.availableAmounts.map(({ remuneration }) =>
+    bands.map(({ remuneration }) =>
       remuneration?.indexer === 'CDI' && remuneration.postFixedIndexerPercentage != null
         ? Math.round(remuneration.postFixedIndexerPercentage * 10000)
         : null,
@@ -48,14 +58,26 @@ function normalizeReserve(reserve: PluggyReservedBalance): AccountReserve {
   return {
     externalId: reserve.identification,
     name: reserve.name?.trim() || 'Caixinha',
-    amountCents: reserve.availableAmounts.reduce((sum, a) => sum + toCents(a.amount), 0),
+    amountCents,
     cdiBps: rates.size === 1 ? rate : null,
   };
 }
 
 function normalizeReserves(bankData: PluggyAccount['bankData']): AccountReserve[] | undefined {
-  if (bankData?.reservedBalances) return bankData.reservedBalances.map(normalizeReserve);
-  return bankData?.hasReservedBalance === false ? [] : undefined;
+  if (!bankData?.reservedBalances) {
+    return bankData?.hasReservedBalance === false ? [] : undefined;
+  }
+  const reserves: AccountReserve[] = [];
+  for (const item of bankData.reservedBalances) {
+    const reserve = normalizeReserve(item);
+    // Descartar só a incompleta faria o patrimônio cair sem motivo: mantém as já gravadas
+    if (!reserve) {
+      logServerWarn('ingestion', 'caixinha sem valor informado; mantidas as já gravadas');
+      return undefined;
+    }
+    reserves.push(reserve);
+  }
+  return reserves;
 }
 
 /**

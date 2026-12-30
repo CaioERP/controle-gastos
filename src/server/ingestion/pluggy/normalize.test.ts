@@ -264,5 +264,24 @@ describe('pluggy normalizer', () => {
       expect(reservesOf({ hasReservedBalance: true, reservedBalances: null })).toBeUndefined();
       expect(reservesOf(null)).toBeUndefined();
     });
+
+    it('caixinha sem nenhuma faixa está vazia', () => {
+      const empty = { name: 'Viagem', identification: 'res-1', availableAmounts: [] };
+      expect(reservesOf({ hasReservedBalance: true, reservedBalances: [empty] })).toEqual([
+        { externalId: 'res-1', name: 'Viagem', amountCents: 0, cdiBps: null },
+      ]);
+    });
+
+    it('caixinha incompleta não derruba a conta: vale como "não informou"', () => {
+      const ok = { name: 'Viagem', identification: 'res-1', availableAmounts: [{ amount: 10, remuneration: null }] };
+      for (const availableAmounts of [null, [{ amount: null, remuneration: null }]]) {
+        expect(
+          reservesOf({
+            hasReservedBalance: true,
+            reservedBalances: [ok, { name: 'Outra', identification: 'res-2', availableAmounts }],
+          }),
+        ).toBeUndefined();
+      }
+    });
   });
 });

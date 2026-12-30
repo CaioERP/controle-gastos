@@ -10,13 +10,14 @@ export type PluggyItem = {
 export type PluggyReservedBalance = {
   name: string | null;
   identification: string;
+  // O SDK promete valores sempre preenchidos; aqui aceitamos nulo para não confiar nisso
   availableAmounts: Array<{
-    amount: number;
+    amount: number | null;
     remuneration: {
       indexer: string | null;
       postFixedIndexerPercentage: number | null; // fração: 1.2 = 120% do indexador
     } | null;
-  }>;
+  }> | null;
 };
 
 export type PluggyAccount = {
