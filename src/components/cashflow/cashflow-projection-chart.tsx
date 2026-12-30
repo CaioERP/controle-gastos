@@ -29,7 +29,7 @@ const chartConfig: ChartConfig = {
   },
   uncertaintyBand: {
     label: 'Faixa de incerteza',
-    color: '#3b82f6',
+    color: 'var(--muted-foreground)',
   },
 };
 
@@ -131,15 +131,15 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
         {/* Legenda inline */}
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5 font-medium text-foreground">
-            <span className="h-0.5 w-3 rounded bg-primary" />
+            <span className="h-0.5 w-3 rounded-full bg-primary" />
             Saldo esperado
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-3 rounded bg-blue-500/20 border border-blue-500/40" />
+            <span className="h-2 w-3 rounded-md bg-muted border border-border" />
             Faixa de incerteza (95%)
           </span>
-          <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
-            <span className="h-0.5 w-3 border-b border-dashed border-red-500" />
+          <span className="flex items-center gap-1.5 text-negative">
+            <span className="h-0.5 w-3 border-b border-dashed border-negative" />
             Saldo R$ 0
           </span>
         </div>
@@ -174,7 +174,7 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
               {/* Linha horizontal de equilíbrio R$ 0 */}
               <ReferenceLine
                 y={0}
-                stroke="#ef4444"
+                stroke="var(--negative)"
                 strokeDasharray="3 3"
                 strokeWidth={1.5}
               />
@@ -211,7 +211,7 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
                           <>
                             <div className="flex items-center justify-between gap-3 text-muted-foreground pt-1 border-t border-border/40">
                               <span className="flex items-center gap-1.5">
-                                <span className="size-2 rounded-full bg-blue-500/60" />
+                                <span className="size-2 rounded-full bg-muted-foreground/40" />
                                 Faixa de incerteza (95%)
                               </span>
                               <span className="tabular-nums font-mono text-[11px]">
@@ -235,9 +235,9 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
               <Area
                 type="monotone"
                 dataKey="range"
-                fill="#3b82f6"
+                fill="var(--muted-foreground)"
                 stroke="none"
-                fillOpacity={0.16}
+                fillOpacity={0.14}
                 isAnimationActive={false}
                 name="Faixa de incerteza"
               />

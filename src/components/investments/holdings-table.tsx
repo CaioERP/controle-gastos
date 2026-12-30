@@ -189,7 +189,7 @@ export function HoldingsTable({
                             {row.isTaxExempt ? (
                               <Badge
                                 variant="secondary"
-                                className="bg-emerald-50 text-[10px] text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                className="bg-positive/10 text-[10px] text-positive"
                               >
                                 Isento IR
                               </Badge>

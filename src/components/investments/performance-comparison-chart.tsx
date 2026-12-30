@@ -69,19 +69,19 @@ export function PerformanceComparisonChart({ series }: PerformanceComparisonChar
         </CardTitle>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5 font-medium text-foreground">
-            <span className="h-0.5 w-3 rounded bg-primary" />
+            <span className="h-0.5 w-3 rounded-full bg-primary" />
             Carteira
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-[#2563EB]" />
+            <span className="h-0.5 w-3 rounded-full bg-[#2563EB]" />
             CDI
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-[#D97706]" />
+            <span className="h-0.5 w-3 rounded-full bg-[#D97706]" />
             IPCA
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-[#7C3AED]" />
+            <span className="h-0.5 w-3 rounded-full bg-[#7C3AED]" />
             Ibovespa
           </span>
         </div>

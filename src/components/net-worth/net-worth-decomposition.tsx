@@ -41,7 +41,7 @@ export function NetWorthDecomposition({ current, byInstitution }: NetWorthDecomp
               </div>
               <div className="flex items-center justify-between py-2 font-medium">
                 <span className="text-muted-foreground">Total de Ativos</span>
-                <Money cents={current.assetsCents} className="font-semibold text-emerald-600 dark:text-emerald-400" />
+                <Money cents={current.assetsCents} className="font-semibold text-positive" />
               </div>
             </div>
           </div>
@@ -119,8 +119,8 @@ export function NetWorthDecomposition({ current, byInstitution }: NetWorthDecomp
                       Ativos: <Money cents={totalAssets} className="text-xs text-muted-foreground font-normal" />
                     </span>
                     {inst.liabilitiesCents > 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400">
-                        Dívidas: <Money cents={inst.liabilitiesCents} className="text-xs text-amber-600 dark:text-amber-400 font-normal" />
+                      <span className="text-warning">
+                        Dívidas: <Money cents={inst.liabilitiesCents} className="text-xs text-warning font-normal" />
                       </span>
                     ) : (
                       <span>Sem dívidas</span>

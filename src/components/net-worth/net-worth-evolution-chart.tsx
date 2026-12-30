@@ -72,7 +72,7 @@ export function NetWorthEvolutionChart({ series }: NetWorthEvolutionChartProps) 
         <CardTitle className="text-base font-semibold">Evolução do patrimônio</CardTitle>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5 font-medium text-foreground">
-            <span className="h-0.5 w-3 rounded bg-primary" />
+            <span className="h-0.5 w-3 rounded-full bg-primary" />
             Patrimônio líquido
           </span>
           <span className="flex items-center gap-1.5">
@@ -154,7 +154,7 @@ export function NetWorthEvolutionChart({ series }: NetWorthEvolutionChartProps) 
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 text-amber-600 dark:text-amber-400">
+                            <div className="flex items-center justify-between gap-3 text-warning">
                               <span className="flex items-center gap-1.5">
                                 <span className="size-2 rounded-full bg-[#F59E0B]" />
                                 Dívidas / faturas

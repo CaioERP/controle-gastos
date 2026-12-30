@@ -45,7 +45,7 @@ export function CashFlowBreakdownTable({ points }: CashFlowBreakdownTableProps) 
               <TableRow className="text-xs">
                 <TableHead className="w-28">Mês</TableHead>
                 <TableHead className="text-right">Saldo Inicial</TableHead>
-                <TableHead className="text-right text-emerald-600 dark:text-emerald-400">
+                <TableHead className="text-right text-positive">
                   (+) Receitas
                 </TableHead>
                 <TableHead className="text-right">(-) Desp. Fixas</TableHead>
@@ -82,7 +82,7 @@ export function CashFlowBreakdownTable({ points }: CashFlowBreakdownTableProps) 
                       <Money cents={pt.startingBalanceCents} />
                     </TableCell>
 
-                    <TableCell className="text-right text-emerald-600 dark:text-emerald-400 font-medium">
+                    <TableCell className="text-right text-positive font-medium">
                       <Money cents={pt.projectedIncomeCents} />
                     </TableCell>
 
@@ -113,7 +113,7 @@ export function CashFlowBreakdownTable({ points }: CashFlowBreakdownTableProps) 
               <TableRow className="text-xs font-semibold">
                 <TableCell>Total do período</TableCell>
                 <TableCell className="text-right text-muted-foreground">—</TableCell>
-                <TableCell className="text-right text-emerald-600 dark:text-emerald-400">
+                <TableCell className="text-right text-positive">
                   <Money cents={totalIncome} />
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">

@@ -39,7 +39,7 @@ export function NetWorthSummaryCards({ current, changes }: NetWorthSummaryCardsP
     {
       label: 'Total de compromissos (dívidas)',
       value: (
-        <span className="text-amber-600 dark:text-amber-400 font-semibold">
+        <span className="text-warning font-semibold">
           <Money cents={current.liabilitiesCents} />
         </span>
       ),

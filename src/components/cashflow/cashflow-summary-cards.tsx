@@ -39,7 +39,7 @@ export function CashFlowSummaryCards({ projection }: CashFlowSummaryCardsProps) 
     {
       label: `Saldo Projetado (${horizonMonths} Meses)`,
       value: (
-        <span className={finalProjectedBalanceCents < 0 ? 'text-red-600 dark:text-red-400 font-semibold' : undefined}>
+        <span className={finalProjectedBalanceCents < 0 ? 'text-negative font-semibold' : undefined}>
           <Money cents={finalProjectedBalanceCents} />
         </span>
       ),
@@ -49,7 +49,7 @@ export function CashFlowSummaryCards({ projection }: CashFlowSummaryCardsProps) 
     {
       label: 'Menor Saldo Previsto',
       value: (
-        <span className={isLowestNegative ? 'text-red-600 dark:text-red-400 font-semibold' : undefined}>
+        <span className={isLowestNegative ? 'text-negative font-semibold' : undefined}>
           <Money cents={lowestProjectedBalanceCents} />
         </span>
       ),
@@ -64,7 +64,7 @@ export function CashFlowSummaryCards({ projection }: CashFlowSummaryCardsProps) 
         <Money
           cents={netVariationCents}
           signed
-          className={netVariationCents >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
+          className={netVariationCents >= 0 ? 'text-positive' : 'text-negative'}
         />
       ),
       hint: netVariationCents >= 0 ? 'Superávit líquido acumulado' : 'Redução líquida de caixa',
