@@ -94,7 +94,7 @@ export default async function ContasPage() {
     },
     {
       label: 'Faturas abertas',
-      value: <Money cents={totalOpenInvoicesCents} className="text-amber-600 dark:text-amber-400" />,
+      value: <Money cents={totalOpenInvoicesCents} className="text-warning" />,
       hint: nextDueDate ? `próxima vence ${formatDateBR(nextDueDate).slice(0, 5)}` : 'nenhuma aberta',
     },
     {

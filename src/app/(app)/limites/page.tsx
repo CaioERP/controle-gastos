@@ -40,7 +40,7 @@ export default async function LimitesPage() {
       suggestionsSlot={
         <React.Suspense
           fallback={
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-5 h-28 flex flex-col justify-between animate-pulse">
+            <div className="rounded-xl border border-border/60 bg-muted/30 p-5 h-28 flex flex-col justify-between animate-pulse">
               <Skeleton className="h-4 w-40" />
               <div className="flex gap-3">
                 <Skeleton className="h-8 w-44 rounded-lg" />

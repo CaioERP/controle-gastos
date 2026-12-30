@@ -113,7 +113,7 @@ function AnalysisSectionSkeleton() {
       <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
         <div className="flex-[7_1_440px] space-y-4">
           <Skeleton className="h-6 w-36" />
-          <div className="rounded-2xl border border-border/60 bg-card p-5 space-y-3">
+          <div className="rounded-xl border border-border/60 bg-card p-5 space-y-3">
             <Skeleton className="h-10 w-full rounded-lg" />
             <Skeleton className="h-10 w-full rounded-lg" />
             <Skeleton className="h-10 w-full rounded-lg" />
@@ -122,8 +122,8 @@ function AnalysisSectionSkeleton() {
         </div>
 
         <div className="flex-[5_1_320px] space-y-6">
-          <Skeleton className="h-44 rounded-2xl border border-border/40 bg-muted/40" />
-          <Skeleton className="h-56 rounded-2xl border border-border/60 bg-card" />
+          <Skeleton className="h-44 rounded-xl border border-border/40 bg-muted/40" />
+          <Skeleton className="h-56 rounded-xl border border-border/60 bg-card" />
         </div>
       </div>
     </div>
@@ -273,7 +273,7 @@ async function AnalysisSectionContent({
               {/* Painel de total com barra empilhada de formas */}
               <section
                 aria-label="Total do período"
-                className="rounded-2xl bg-muted/40 p-5 border border-border/40 space-y-3"
+                className="rounded-xl bg-muted/40 p-5 border border-border/40 space-y-3"
               >
                 <div className="text-xs text-muted-foreground">Gastos em {periodLabel}</div>
                 <div className="text-3xl md:text-4xl font-semibold tracking-tight text-foreground leading-tight">
@@ -284,7 +284,7 @@ async function AnalysisSectionContent({
                     <span
                       className={cn(
                         'font-semibold',
-                        isIncrease ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
+                        isIncrease ? 'text-negative' : 'text-positive'
                       )}
                     >
                       {isIncrease ? '▲' : '▼'} {changeText}

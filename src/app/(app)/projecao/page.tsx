@@ -39,7 +39,7 @@ export default async function ProjecaoPage() {
           variant={hasDeficit ? 'destructive' : 'default'}
           className={
             !hasDeficit
-              ? 'border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+              ? 'border-warning/30 bg-warning/10 text-warning'
               : undefined
           }
         >

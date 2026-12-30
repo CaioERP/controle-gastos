@@ -21,7 +21,7 @@ export function CashFlowCard({ flow, className }: CashFlowCardProps) {
   return (
     <section
       aria-label="Fluxo das contas"
-      className={cn('rounded-2xl bg-muted/40 p-4 sm:p-5', className)}
+      className={cn('rounded-xl bg-muted/40 p-4 sm:p-5', className)}
     >
       <h2 className="text-sm sm:text-base font-semibold text-foreground">Fluxo das contas</h2>
 

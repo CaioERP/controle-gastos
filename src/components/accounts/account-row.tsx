@@ -90,7 +90,7 @@ export function AccountRow({ account, institution }: AccountRowProps) {
               <span className="text-xs text-muted-foreground truncate">({account.name})</span>
             )}
             {account.isHidden && (
-              <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground shrink-0">
+              <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground shrink-0">
                 Oculta
               </span>
             )}

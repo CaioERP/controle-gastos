@@ -15,10 +15,10 @@ type InvoiceTimelineProps = {
 };
 
 const STATUS_CLASS: Record<InvoiceSummary['status'], string> = {
-  open: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  closed: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  paid: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  overdue: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  open: 'bg-muted text-foreground',
+  closed: 'bg-warning/10 text-warning',
+  paid: 'bg-positive/10 text-positive',
+  overdue: 'bg-negative/10 text-negative',
 };
 
 /** Faixa rolável com as faturas em ordem cronológica; a selecionada fica centralizada ao abrir. */
@@ -59,11 +59,11 @@ export function InvoiceTimeline({ cardId, invoices, selectedId }: InvoiceTimelin
                 </span>
                 <Money cents={inv.totalCents} className={cn('text-sm', forecast && 'italic')} />
                 {forecast ? (
-                  <span className="w-fit rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground border border-dashed border-border">
+                  <span className="w-fit rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground border border-dashed border-border">
                     prevista
                   </span>
                 ) : (
-                  <span className={cn('w-fit rounded px-1.5 py-0.5 text-[10px] font-medium', STATUS_CLASS[inv.status])}>
+                  <span className={cn('w-fit rounded-md px-1.5 py-0.5 text-[10px] font-medium', STATUS_CLASS[inv.status])}>
                     {INVOICE_STATUS_LABELS[inv.status]}
                   </span>
                 )}

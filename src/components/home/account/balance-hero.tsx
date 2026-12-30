@@ -35,7 +35,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
 
       <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-foreground">
         {isNegative ? (
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-negative">
             Faltam <Money cents={Math.abs(freeToSpend.freeCents)} />
           </span>
         ) : (
@@ -43,18 +43,18 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
         )}
       </div>
 
-      {/* Barra de 8-10px com saldo livre (bg-primary) e compromissos (bg-amber-500) */}
+      {/* Barra de 8-10px com saldo livre (bg-foreground/80) e compromissos (bg-warning) */}
       <div className="pt-2">
         <div className="h-2 sm:h-2.5 rounded-full bg-muted flex overflow-hidden w-full">
           {freePct > 0 && (
             <span
-              className="bg-primary transition-all duration-300"
+              className="bg-foreground/80 transition-all duration-300"
               style={{ width: `${freePct}%` }}
             />
           )}
           {commitPct > 0 && (
             <span
-              className="bg-amber-500 transition-all duration-300"
+              className="bg-warning transition-all duration-300"
               style={{ width: `${commitPct}%` }}
             />
           )}
@@ -74,7 +74,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
         <span>
           <span className="hidden sm:inline">Faturas e contas fixas até {untilFormatted} </span>
           <span className="sm:hidden">Compromissos </span>
-          <strong className="text-amber-700 dark:text-amber-400 font-semibold">
+          <strong className="text-warning font-semibold">
             −<Money cents={commitments} />
           </strong>
         </span>
@@ -108,19 +108,19 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Faturas de cartão a vencer</span>
-                <span className="font-medium text-red-600 dark:text-red-400">
+                <span className="font-medium text-foreground">
                   -<Money cents={freeToSpend.invoicesCents} />
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Contas fixas previstas</span>
-                <span className="font-medium text-red-600 dark:text-red-400">
+                <span className="font-medium text-foreground">
                   -<Money cents={freeToSpend.fixedExpensesCents} />
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Receitas previstas</span>
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="font-medium text-positive">
                   +<Money cents={freeToSpend.incomeCents} />
                 </span>
               </div>
@@ -128,8 +128,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
                 <span>Livre para gastar</span>
                 <Money
                   cents={freeToSpend.freeCents}
-                  colored
-                  className={isNegative ? 'text-red-600 dark:text-red-400' : 'text-foreground'}
+                  className={isNegative ? 'text-negative' : 'text-foreground'}
                 />
               </div>
             </div>
@@ -154,9 +153,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
                         <span
                           className={cn(
                             'font-medium shrink-0 ml-2',
-                            isIncome
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-red-600 dark:text-red-400',
+                            isIncome ? 'text-positive' : 'text-foreground',
                           )}
                         >
                           {isIncome ? '+' : '-'}

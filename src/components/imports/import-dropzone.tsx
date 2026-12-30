@@ -164,7 +164,7 @@ export function ImportDropzone({
       </div>
 
       {currentAccount?.isSynchronized && (
-        <div className="flex items-start gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-800 dark:text-blue-300">
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-xs text-foreground">
           <InfoIcon className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             Esta conta é sincronizada via Open Finance. Transações que já vieram pelo banco serão

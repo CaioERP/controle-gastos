@@ -18,13 +18,13 @@ export function LimitBar({ limitCents, availableCents, className }: LimitBarProp
   const used = Math.max(0, limitCents - available);
   const pct = Math.min(100, Math.max(0, Math.round((used / limitCents) * 100)));
 
-  // A cor da barra segue o uso: neutra até 74%, âmbar de 75% a 89% e vermelha a partir de 90%.
+  // A cor da barra segue o uso: neutra até 74%, aviso de 75% a 89% e negativa a partir de 90%.
   const barColor =
     pct >= 90
-      ? 'bg-red-500 dark:bg-red-400'
+      ? 'bg-negative'
       : pct >= 75
-        ? 'bg-amber-500 dark:bg-amber-400'
-        : 'bg-zinc-800 dark:bg-zinc-200';
+        ? 'bg-warning'
+        : 'bg-foreground/80';
 
   return (
     <div className={cn('flex items-center gap-2.5 w-full text-xs text-muted-foreground', className)}>

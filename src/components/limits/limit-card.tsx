@@ -40,17 +40,17 @@ export function LimitCard({ limit, onEdit }: LimitCardProps) {
 
   const progressBarColor =
     limit.status === 'exceeded'
-      ? 'bg-rose-500'
+      ? 'bg-negative'
       : limit.status === 'warning'
-        ? 'bg-amber-500'
-        : 'bg-emerald-500';
+        ? 'bg-warning'
+        : 'bg-positive';
 
   const percentTextColor =
     limit.status === 'exceeded'
-      ? 'text-rose-600 dark:text-rose-400'
+      ? 'text-negative'
       : limit.status === 'warning'
-        ? 'text-amber-600 dark:text-amber-400'
-        : 'text-emerald-600 dark:text-emerald-400';
+        ? 'text-warning'
+        : 'text-positive';
 
   function handleToggleActive() {
     startTransition(async () => {
@@ -209,7 +209,7 @@ export function LimitCard({ limit, onEdit }: LimitCardProps) {
         {limit.isActive &&
           limit.paceStatus === 'accelerated' &&
           limit.projectedExceedDays !== null && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-xs font-medium text-warning">
               <TrendingUp className="h-3.5 w-3.5 shrink-0" />
               <span>
                 No ritmo atual, ultrapassará em {limit.projectedExceedDays}{' '}

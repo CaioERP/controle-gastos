@@ -20,7 +20,7 @@ export function PeriodComparison({ rows, previousLabel }: PeriodComparisonProps)
       {rows.map((r) => {
         const up = r.diffCents > 0;
         const half = (Math.abs(r.diffCents) / maxAbs) * 50;
-        const tone = up ? 'text-red-600 dark:text-red-400' : r.diffCents < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground';
+        const tone = up ? 'text-negative' : r.diffCents < 0 ? 'text-positive' : 'text-muted-foreground';
         return (
           <li key={r.key} className="text-sm">
             <div className="flex items-baseline justify-between gap-3">
@@ -39,7 +39,7 @@ export function PeriodComparison({ rows, previousLabel }: PeriodComparisonProps)
               <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
               {r.diffCents !== 0 ? (
                 <div
-                  className={cn('absolute inset-y-0', up ? 'left-1/2 rounded-r-full bg-red-500' : 'right-1/2 rounded-l-full bg-emerald-500')}
+                  className={cn('absolute inset-y-0', up ? 'left-1/2 rounded-r-full bg-negative' : 'right-1/2 rounded-l-full bg-positive')}
                   style={{ width: `${half}%` }}
                 />
               ) : null}

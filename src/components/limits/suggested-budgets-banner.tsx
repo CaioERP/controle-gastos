@@ -53,7 +53,7 @@ export function SuggestedBudgetsBanner({ suggestions }: SuggestedBudgetsBannerPr
       {!expanded ? (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <Sparkles className="h-4 w-4 shrink-0 text-warning" />
             <span className="font-medium text-xs sm:text-sm truncate">
               {unbudgeted.length} {unbudgeted.length === 1 ? 'sugestão de orçamento' : 'sugestões de orçamento'}
             </span>
@@ -83,7 +83,7 @@ export function SuggestedBudgetsBanner({ suggestions }: SuggestedBudgetsBannerPr
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-medium text-foreground">
-              <Sparkles className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <Sparkles className="h-4 w-4 shrink-0 text-warning" />
               <span>Sugestões inteligentes de orçamento</span>
             </div>
             <div className="flex items-center gap-1">

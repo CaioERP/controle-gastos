@@ -95,7 +95,7 @@ export function CardAccountRow({ account, institution }: CardAccountRowProps) {
                 </span>
               )}
               {account.isHidden && (
-                <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground shrink-0">
+                <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground shrink-0">
                   Oculta
                 </span>
               )}
@@ -117,7 +117,7 @@ export function CardAccountRow({ account, institution }: CardAccountRowProps) {
         <div className="flex items-center gap-2.5 shrink-0">
           {credit?.openInvoice && (
             <div className="flex items-center gap-2 text-right">
-              <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
                 {INVOICE_STATUS_LABELS[credit.openInvoice.status]}
               </span>
               <div className="text-sm font-semibold tabular-nums text-foreground">

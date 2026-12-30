@@ -7,7 +7,8 @@ import { formatBRL } from '@/server/domain/money';
 import { formatBRLCompact } from './format';
 import { Sensitive } from '@/components/format/money';
 
-export type MonthlySeries = { key: string; label: string; color: string };
+/** `dash`: tracejado da linha, para séries de tons próximos não dependerem só da cor. */
+export type MonthlySeries = { key: string; label: string; color: string; dash?: string };
 export type MonthlyPoint = { label: string; values: Record<string, number> };
 
 type MonthlyChartProps = {
@@ -81,6 +82,8 @@ export function MonthlyChart({ points, series, mode = 'stacked', className }: Mo
                 stackId="total"
                 isAnimationActive={false}
                 fill={`var(--color-${s.id})`}
+                stroke="var(--card)"
+                strokeWidth={safe.length > 1 ? 1 : 0}
                 radius={i === safe.length - 1 ? [4, 4, 0, 0] : 0}
               />
             ))}
@@ -96,6 +99,7 @@ export function MonthlyChart({ points, series, mode = 'stacked', className }: Mo
                 type="monotone"
                 stroke={`var(--color-${s.id})`}
                 strokeWidth={2}
+                strokeDasharray={s.dash}
                 dot={false}
                 isAnimationActive={false}
               />
@@ -106,7 +110,13 @@ export function MonthlyChart({ points, series, mode = 'stacked', className }: Mo
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs" aria-label="Legenda">
         {safe.map((s) => (
           <li key={s.id} className="flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-[2px]" style={{ backgroundColor: s.color }} />
+            {mode === 'lines' ? (
+              <svg aria-hidden width="20" height="4">
+                <line x1="0" x2="20" y1="2" y2="2" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash} />
+              </svg>
+            ) : (
+              <span aria-hidden className="size-2.5 rounded-[2px]" style={{ backgroundColor: s.color }} />
+            )}
             <span className="text-muted-foreground">{s.label}</span>
           </li>
         ))}

@@ -185,7 +185,7 @@ export function SubscriptionsTable({ items, onEdit }: SubscriptionsTableProps) {
                               {item.description}
                             </span>
                             {item.isSubscription && (
-                              <span className="rounded bg-primary/10 px-1.5 py-0.2 text-[10px] font-medium text-primary">
+                              <span className="rounded-md bg-primary/10 px-1.5 py-0.2 text-[10px] font-medium text-primary">
                                 Assinatura
                               </span>
                             )}
@@ -251,7 +251,7 @@ export function SubscriptionsTable({ items, onEdit }: SubscriptionsTableProps) {
                         )}
                         {item.hasPriceHike && hikeAmount > 0 && (
                           <span
-                            className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 mt-0.5"
+                            className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning mt-0.5"
                             title={`Valor anterior: ${item.amountCents}`}
                           >
                             <TrendingUp className="h-2.5 w-2.5 shrink-0" />
@@ -267,9 +267,9 @@ export function SubscriptionsTable({ items, onEdit }: SubscriptionsTableProps) {
                         className={cn(
                           'inline-block rounded-md px-2 py-0.5 text-[11px] font-medium capitalize',
                           item.status === 'active'
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            ? 'bg-positive/10 text-positive'
                             : item.status === 'paused'
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                              ? 'bg-warning/10 text-warning'
                               : 'bg-muted text-muted-foreground',
                         )}
                       >

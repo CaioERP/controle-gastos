@@ -76,7 +76,7 @@ export function SearchTrigger({
         {!iconOnly && <span>Buscar…</span>}
       </span>
       {!iconOnly && (
-        <kbd className="pointer-events-none inline-flex h-4 select-none items-center gap-0.5 rounded border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+        <kbd className="pointer-events-none inline-flex h-4 select-none items-center gap-0.5 rounded-md border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
           Ctrl K
         </kbd>
       )}

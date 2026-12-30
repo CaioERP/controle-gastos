@@ -157,16 +157,14 @@ export function AttentionStrip({ items, mode = 'all', className }: AttentionStri
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   isCritical
-                    ? 'border-red-500/30 bg-red-500/10 text-red-950 dark:text-red-200 hover:bg-red-500/20'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200 hover:bg-amber-500/20',
+                    ? 'border-negative/30 bg-negative/10 text-negative hover:bg-negative/20'
+                    : 'border-warning/30 bg-warning/10 text-warning hover:bg-warning/20',
                 )}
               >
                 <Icon
                   className={cn(
                     'size-3.5 shrink-0',
-                    isCritical
-                      ? 'text-red-700 dark:text-red-400'
-                      : 'text-amber-700 dark:text-amber-400',
+                    isCritical ? 'text-negative' : 'text-warning',
                   )}
                   aria-hidden
                 />
@@ -195,16 +193,14 @@ export function AttentionStrip({ items, mode = 'all', className }: AttentionStri
                 className={cn(
                   'snap-start shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium active:opacity-80 transition-colors',
                   isCritical
-                    ? 'border-red-500/30 bg-red-500/10 text-red-950 dark:text-red-200'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200',
+                    ? 'border-negative/30 bg-negative/10 text-negative'
+                    : 'border-warning/30 bg-warning/10 text-warning',
                 )}
               >
                 <Icon
                   className={cn(
                     'size-3.5 shrink-0',
-                    isCritical
-                      ? 'text-red-700 dark:text-red-400'
-                      : 'text-amber-700 dark:text-amber-400',
+                    isCritical ? 'text-negative' : 'text-warning',
                   )}
                   aria-hidden
                 />

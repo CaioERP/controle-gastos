@@ -16,6 +16,7 @@ import { Section } from '@/components/layout/section';
 import { Money } from '@/components/format/money';
 import { MonthlySpendBars } from '@/components/merchants/monthly-spend-bars';
 import { HorizontalBars } from '@/components/charts/horizontal-bars';
+import { NEUTRAL_COLOR, paymentMethodColor } from '@/components/charts/palette';
 import { MerchantActions } from '@/components/merchants/merchant-actions';
 import { TransactionList } from '@/components/transactions/transaction-list';
 import { cn } from '@/lib/utils';
@@ -128,7 +129,7 @@ export default async function MerchantDetailPage({ params }: Props) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Section title="Gasto por mês" description="Últimos 12 meses">
-            <div className="rounded-2xl border border-border/60 bg-card p-4">
+            <div className="rounded-xl border border-border/60 bg-card p-4">
               <MonthlySpendBars monthly={history.monthly} />
             </div>
           </Section>
@@ -136,7 +137,7 @@ export default async function MerchantDetailPage({ params }: Props) {
 
         <div className="lg:col-span-5">
           <Section title="Como você paga ali" description="Últimos 12 meses">
-            <div className="rounded-2xl border border-border/60 bg-card p-4 space-y-5">
+            <div className="rounded-xl border border-border/60 bg-card p-4 space-y-5">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                   Forma de pagamento
@@ -145,7 +146,7 @@ export default async function MerchantDetailPage({ params }: Props) {
                   <HorizontalBars
                     items={history.byPaymentMethod.map((item) => ({
                       ...item,
-                      color: item.color ?? 'hsl(var(--primary))',
+                      color: paymentMethodColor(item.key),
                       href: `/transacoes?estab=${history.merchant.id}&forma=${item.key}`,
                     }))}
                     totalCents={history.last12.totalCents}
@@ -164,7 +165,7 @@ export default async function MerchantDetailPage({ params }: Props) {
                   <HorizontalBars
                     items={history.byAccount.map((item) => ({
                       ...item,
-                      color: item.color ?? 'hsl(var(--primary))',
+                      color: item.color ?? NEUTRAL_COLOR,
                       href: `/transacoes?estab=${history.merchant.id}&contas=${item.key}`,
                     }))}
                     totalCents={history.last12.totalCents}

@@ -87,7 +87,8 @@ function DonutView({ slices, totalCents, ariaLabel, variant }: DonutViewProps) {
               nameKey="label"
               innerRadius="62%"
               outerRadius="100%"
-              strokeWidth={2}
+              stroke="var(--card)"
+              strokeWidth={drawn.length > 1 ? 2 : 0}
               isAnimationActive={false}
               onClick={(_, index) => {
                 const href = drawn[index]?.href;
@@ -297,7 +298,7 @@ export function BreakdownDonutSkeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border/60 bg-card p-6 h-[340px] flex flex-col justify-between',
+        'rounded-xl border border-border/60 bg-card p-6 h-[340px] flex flex-col justify-between',
         className,
       )}
     >

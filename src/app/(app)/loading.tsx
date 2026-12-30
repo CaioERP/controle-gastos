@@ -18,7 +18,7 @@ export default function HomeLoading() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-10 md:gap-y-7">
         {/* Coluna esquerda: Herói + Saldo 90d */}
         <div className="md:col-span-7 space-y-6">
-          <div className="rounded-2xl border border-border/60 bg-muted/40 p-6 space-y-4">
+          <div className="rounded-xl border border-border/60 bg-muted/40 p-6 space-y-4">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-10 w-48" />
             <Skeleton className="h-3 w-full rounded-full" />
@@ -27,13 +27,13 @@ export default function HomeLoading() {
               <Skeleton className="h-7 w-28 rounded-full" />
             </div>
           </div>
-          <Skeleton className="h-64 rounded-2xl w-full border border-border/60" />
+          <Skeleton className="h-64 rounded-xl w-full border border-border/60" />
         </div>
 
         {/* Coluna direita: Fluxo + Transações recentes */}
         <div className="md:col-span-5 space-y-6">
-          <Skeleton className="h-36 rounded-2xl w-full border border-border/60" />
-          <Skeleton className="h-72 rounded-2xl w-full border border-border/60" />
+          <Skeleton className="h-36 rounded-xl w-full border border-border/60" />
+          <Skeleton className="h-72 rounded-xl w-full border border-border/60" />
         </div>
       </div>
     </div>

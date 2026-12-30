@@ -30,10 +30,10 @@ export type CardTileAccount = {
 };
 
 const STATUS_CLASS: Record<InvoiceStatus, string> = {
-  open: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  closed: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  paid: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  overdue: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  open: 'bg-muted text-foreground',
+  closed: 'bg-warning/10 text-warning',
+  paid: 'bg-positive/10 text-positive',
+  overdue: 'bg-negative/10 text-negative',
 };
 
 export function CardTile({ account }: { account: CardTileAccount }) {
@@ -124,10 +124,10 @@ export function CardTile({ account }: { account: CardTileAccount }) {
               className={cn(
                 'h-full rounded-full transition-all duration-300',
                 percentUsed >= 90
-                  ? 'bg-red-500'
+                  ? 'bg-negative'
                   : percentUsed >= 75
-                    ? 'bg-amber-500'
-                    : 'bg-primary',
+                    ? 'bg-warning'
+                    : 'bg-foreground/80',
               )}
               style={{ width: `${percentUsed}%` }}
             />

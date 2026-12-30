@@ -161,7 +161,7 @@ export function DividendsSection({ overview, holdings }: DividendsSectionProps) 
                       return (
                         <div className="rounded-lg border border-border/50 bg-background px-3 py-1.5 text-xs shadow-xl">
                           <div className="font-semibold">{String(label)}</div>
-                          <div className="text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                          <div className="text-positive font-medium tabular-nums">
                             <Sensitive>{formatBRL(item.totalCents)}</Sensitive>
                           </div>
                         </div>
@@ -240,7 +240,7 @@ export function DividendsSection({ overview, holdings }: DividendsSectionProps) 
                         <div className="flex flex-col items-end">
                           <Money sensitive={false}
                             cents={item.netAmountCents}
-                            className="font-semibold text-emerald-600 dark:text-emerald-400"
+                            className="font-semibold text-positive"
                           />
                           {item.taxCents > 0 ? (
                             <span className="text-[10px] text-muted-foreground">

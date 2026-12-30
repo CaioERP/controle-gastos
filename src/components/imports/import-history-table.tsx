@@ -62,7 +62,7 @@ export function ImportHistoryTable({ batches }: ImportHistoryTableProps) {
                     variant={b.status === 'confirmed' ? 'outline' : 'secondary'}
                     className={
                       b.status === 'confirmed'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] py-0 px-1.5'
+                        ? 'border-positive/30 bg-positive/10 text-positive text-[10px] py-0 px-1.5'
                         : 'text-[10px] py-0 px-1.5'
                     }
                   >

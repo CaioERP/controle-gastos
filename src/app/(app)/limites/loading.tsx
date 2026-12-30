@@ -10,7 +10,7 @@ export default function LimitesLoading() {
       </div>
 
       {/* Cards de Resumo */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-2xl overflow-hidden bg-border/60">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-xl overflow-hidden bg-border/60">
         <div className="bg-muted/40 p-4 space-y-2">
           <Skeleton className="h-3 w-16" />
           <Skeleton className="h-6 w-24" />
@@ -30,7 +30,7 @@ export default function LimitesLoading() {
       </div>
 
       {/* Banner de sugestões */}
-      <Skeleton className="h-28 rounded-2xl w-full border border-border/60" />
+      <Skeleton className="h-28 rounded-xl w-full border border-border/60" />
 
       {/* Abas */}
       <div className="flex gap-3 border-b border-border/60 pb-2">
@@ -42,7 +42,7 @@ export default function LimitesLoading() {
       {/* Lista de limites */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-40 rounded-2xl border border-border/60 bg-card" />
+          <Skeleton key={i} className="h-40 rounded-xl border border-border/60 bg-card" />
         ))}
       </div>
     </div>
