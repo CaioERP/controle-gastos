@@ -1,53 +1,51 @@
 # Contratos Compartilhados
 
-> Tudo de que **os dois agentes** dependem. Este documento é a especificação; o código em
+> O que o resto do código dá como certo: schema, enums, tipos e comandos. Este documento é a especificação; o código em
 > `src/server/db/schema.ts`, `src/server/domain/**` e `src/server/commands/index.ts` é a implementação
 > e deve sempre corresponder a ele. O código é criado na tarefa **F0-03**.
 
 ---
 
-## 1. Estrutura de pastas e responsáveis
+## 1. Estrutura de pastas
 
 ```
 controle-gastos/
-├── AGENTS.md                  regras para os agentes            (compartilhado)
-├── docs/                      planejamento                      (compartilhado)
-├── drizzle/                   migrations geradas                (CONTRATO — ver §6)
-├── scripts/                   migrate, seed, spike              (A)
+├── AGENTS.md                  regras para os agentes
+├── docs/                      planejamento
+├── drizzle/                   migrations geradas  ← CONTRATO (§6)
+├── scripts/                   migrate, seed, spike
 ├── src/
 │   ├── app/
-│   │   ├── (app)/             páginas da interface              (B)
-│   │   ├── login/             tela de login                     (B)
+│   │   ├── (app)/             páginas da interface
+│   │   ├── login/             tela de login
 │   │   └── api/
-│   │       ├── jobs/          rotas dos jobs agendados          (A)
-│   │       ├── webhooks/      webhooks (Pluggy)                 (A)
-│   │       └── pluggy/        connect token                     (A)
-│   ├── proxy.ts               proteção de rotas (auth; Next 16)  (B)
-│   ├── components/            componentes de UI                 (B)
-│   ├── lib/                   utilitários genéricos             (quem criar; sem lógica de domínio)
+│   │       ├── jobs/          rotas dos jobs agendados
+│   │       ├── webhooks/      webhooks (Pluggy)
+│   │       └── pluggy/        connect token
+│   ├── proxy.ts               proteção de rotas (auth; Next 16)
+│   ├── components/            componentes de UI
+│   ├── lib/                   utilitários genéricos (sem lógica de domínio)
 │   └── server/
-│       ├── db/                schema, cliente                   (CONTRATO)
-│       ├── domain/            enums, tipos, money, datas, filtros (CONTRATO)
-│       ├── commands/          escritas chamadas pela UI         (A; assinaturas = CONTRATO)
-│       ├── ingestion/         adapters, normalize, dedupe, sync (A)
-│       ├── categorization/    regras, memória, IA               (A)
-│       ├── jobs/              lógica dos jobs                   (A)
-│       ├── investments/       cotações, rentabilidade (F3)      (A)
-│       ├── limits/            metas: período, gasto, alertas (F4) (A)
-│       ├── recurrences/       detecção de assinaturas (F4)      (A)
-│       ├── cashflow/          projeção de caixa (F4)            (A)
-│       ├── home/              leituras do Início com regra (F6) (A)
-│       ├── push/              notificações push (F6)            (A)
-│       ├── ledger/            recortes nomeados do livro-razão (F6.2) (A)
-│       ├── log.ts             registro de erros sem segredos (F6.2) (A)
-│       └── queries/           leituras agregadas para a UI      (B)
+│       ├── db/                schema, cliente  ← CONTRATO (§6)
+│       ├── domain/            enums, tipos, money, datas, filtros  ← CONTRATO (§6)
+│       ├── commands/          escritas chamadas pela UI  ← assinaturas são CONTRATO (§6)
+│       ├── ingestion/         adapters, normalize, dedupe, sync
+│       ├── categorization/    regras, memória, IA
+│       ├── jobs/              lógica dos jobs
+│       ├── investments/       cotações, rentabilidade (F3)
+│       ├── limits/            metas: período, gasto, alertas (F4)
+│       ├── recurrences/       detecção de assinaturas (F4)
+│       ├── cashflow/          projeção de caixa (F4)
+│       ├── home/              leituras do Início com regra (F6)
+│       ├── push/              notificações push (F6)
+│       ├── ledger/            recortes nomeados do livro-razão (F6.2)
+│       ├── log.ts             registro de erros sem segredos (F6.2)
+│       └── queries/           leituras agregadas para a UI
 └── tests/
-    ├── helpers/               banco de teste                    (A, criado em F0-02)
-    ├── fixtures/              gerador de dados fictícios        (B, criado em F0-04)
-    └── e2e/                   Playwright                        (B)
+    ├── helpers/               banco de teste
+    ├── fixtures/              gerador de dados fictícios
+    └── e2e/                   Playwright
 ```
-
-Mexer em pasta do outro agente: só com nota em `docs/TAREFAS.md` → *Pendências de coordenação*.
 
 ---
 
@@ -525,7 +523,7 @@ Definidas no início da fase, como mudança de contrato aditiva:
 
 ## 5. Interfaces de código
 
-### 5.1 Fontes de dados (Agente A) — `src/server/ingestion/types.ts`
+### 5.1 Fontes de dados — `src/server/ingestion/types.ts`
 
 ```ts
 import type { Source, AccountType, PaymentMethod, TxStatus } from '@/server/domain/enums';
@@ -606,11 +604,11 @@ export type TxFilters = {
 export const txFiltersSchema = z.object({ /* espelha TxFilters */ });
 ```
 
-Serialização filtros ↔ URL (`parseFilters` / `serializeFilters`) pertence ao Agente B (`src/server/queries/url-filters.ts`).
+Serialização filtros ↔ URL (`parseFilters` / `serializeFilters`) fica em `src/server/queries/url-filters.ts`.
 
-### 5.3 Consultas (Agente B) — `src/server/queries/`
+### 5.3 Consultas — `src/server/queries/`
 
-Assinaturas iniciais. O Agente B pode criar novas livremente (só a UI as consome).
+Assinaturas iniciais. Consultas novas podem ser criadas livremente (só a UI as consome).
 
 ```ts
 getSpendingSummary(f: TxFilters): Promise<{ expenseCents: number; incomeCents: number; netCents: number; previousExpenseCents: number; previousIncomeCents: number }>;
@@ -643,9 +641,9 @@ getNotificationPreferences(): Promise<NotificationPreferenceRow[]>;
 
 Valores de gasto retornados por consultas são **positivos** (ex.: gasto de R$ 50 → `5000`). O sinal negativo é detalhe de armazenamento.
 
-### 5.4 Comandos de escrita (Agente A; assinaturas = Contrato) — `src/server/commands/`
+### 5.4 Comandos de escrita (assinaturas = contrato) — `src/server/commands/`
 
-A UI (Agente B) chama via Server Actions próprias em `src/app/(app)/**/actions.ts`. Os comandos nascem como **stubs funcionais** em F0-03 (fazem o update simples) e ganham a lógica completa nas tarefas do Agente A.
+A UI chama via Server Actions próprias em `src/app/(app)/**/actions.ts`.
 
 ```ts
 recategorize(input: { transactionId: string; categoryId: string; scope: 'this' | 'similar' | 'rule' }): Promise<{ updated: number; ruleId: string | null }>;
@@ -721,11 +719,11 @@ type RuleInput = {
 };
 ```
 
-**Rotas HTTP do Agente A usadas pela UI:**
+**Rotas HTTP usadas pela UI:**
 
 | Rota | Método | Retorno | Uso |
 |---|---|---|---|
-| `/api/pluggy/connect-token` | POST | `{ accessToken: string }` | Aceita corpo opcional `{ itemId?: string }` (A2-05). A tela de conexões (Agente B) abre o widget Pluggy Connect com esse token e, no sucesso, chama `registerConnection` (nova) ou `reconnectConnection` (reconexão com `updateItem`) |
+| `/api/pluggy/connect-token` | POST | `{ accessToken: string }` | Aceita corpo opcional `{ itemId?: string }` (A2-05). A tela de conexões abre o widget Pluggy Connect com esse token e, no sucesso, chama `registerConnection` (nova) ou `reconnectConnection` (reconexão com `updateItem`) |
 
 ### 5.5 Utilitários de domínio (Contrato) — `src/server/domain/`
 
@@ -749,9 +747,9 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 **Arquivos de contrato:** `src/server/db/schema.ts`, `src/server/domain/**`, assinaturas em `src/server/commands/index.ts`, `drizzle/**`, este documento.
 
 1. **Mudança aditiva** (tabela nova, coluna nullable ou com default, valor de enum no final, comando novo):
-   qualquer agente pode fazer, em **commit isolado** com prefixo `contract:` direto na `main`, incluindo a migration, a atualização deste documento e uma linha no log abaixo.
-2. **Mudança que quebra** (renomear, remover, mudar tipo ou semântica): registrar em `docs/TAREFAS.md` → *Pendências de coordenação* e só executar depois que o outro agente confirmar ou o usuário decidir.
-3. **Migrations:** geradas somente com `npm run db:generate` a partir da `main` atualizada. Nunca editar migration já commitada. Depois de puxar uma mudança de contrato, o outro agente faz rebase e roda `npm run db:migrate`.
+   em **commit isolado** com prefixo `contract:`, na branch da tarefa, incluindo a migration, a atualização deste documento e uma linha no log abaixo.
+2. **Mudança que quebra** (renomear, remover, mudar tipo ou semântica): só com decisão do usuário, registrada no plano da tarefa.
+3. **Migrations:** geradas somente com `npm run db:generate` com a `main` atual já na branch, uma tarefa com migration por vez (duas em paralelo geram o mesmo número). Nunca editar migration já commitada. Depois de puxar uma migration nova, rode `npm run db:migrate`.
 4. As regras de negócio R1–R12 em `PLANO.md` são contrato de produto: mudá-las exige atualizar o `PLANO.md`.
 
 ---

@@ -1,5 +1,7 @@
 # Prompts para os agentes — sequência até o fim do roadmap
 
+> **Histórico: não use.** Estes prompts são da época em que o trabalho era dividido entre Agente A e Agente B. O fluxo atual está no [`AGENTS.md`](../AGENTS.md) §2.
+>
 > **Pasta única desde 2026-12-29:** os prompts antigos citam `controle-gastos-a`, `controle-gastos-b` e `git -C ../controle-gastos`. Essas pastas não existem mais: trabalhe em `controle-gastos/`, numa branch da tarefa (`AGENTS.md` §2 e §3).
 >
 > Fonte: o coordenador (revisor). Copie o prompt inteiro para o agente indicado.

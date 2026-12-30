@@ -33,12 +33,12 @@ Leia junto com:
 
 ```
 Leitura:  page.tsx (Server Component, src/app/(app)/…)
-            → getDb() → queries/* (Agente B)  ou  home/* (Agente A, regras do Início)
+            → getDb() → queries/*  ou  home/* (regras do Início)
                 → buildTxWhere (queries/base.ts) + recortes do livro-razão (server/ledger)
                     → Drizzle → PGlite (local) / Postgres (produção)
 
 Escrita:  componente cliente → Server Action (src/app/(app)/<tela>/actions.ts, 'use server')
-            → commands/* (Agente A; valida com Zod, lança CommandError) → banco
+            → commands/* (valida com Zod, lança CommandError) → banco
             → revalidatePath
 
 Entrada:  Pluggy / arquivo / manual / edição → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
@@ -64,10 +64,7 @@ Agendado: jobs/registry.ts → agendador interno (npm start) ou POST /api/jobs/<
 - Leituras do Início pedem o resumo de contas uma vez por requisição: `getRequestAccountsOverview()` em `queries/request-cache.ts`, repassado como `opts.overview`.
 - Erros de servidor passam por `logServerError` e `logServerWarn` (`src/server/log.ts`), que apagam tokens, segredos e URLs com credencial.
 
-**Donos das pastas:** tabela em `CONTRATOS.md` §1. Resumo:
-- **Agente A:** `commands/`, `ingestion/`, `categorization/`, `jobs/`, `investments/`, `home/`, `push/`, `ledger/`, `limits/`, `recurrences/`, `cashflow/`, `log.ts`, `api/`;
-- **Agente B:** `queries/`, `components/`, `app/(app)/`, `tests/e2e/`, `tests/fixtures/`;
-- **Contrato:** `db/`, `domain/`, `drizzle/`.
+**Pastas:** estrutura em `CONTRATOS.md` §1. `db/`, `domain/`, `drizzle/` e as assinaturas de `commands/` são contrato e mudam pelo protocolo do §6.
 
 ---
 
@@ -324,11 +321,11 @@ Maquetes aprovadas: `docs/design/fase-6-2/` (direção "livro-caixa calmo").
 
 ## 8. Em aberto e fora do escopo
 
-- **Pendência da B6-21:** o streaming do Início com `Suspense` ainda não separa as consultas (o herói espera os gráficos). Detalhe em *Pendências de coordenação*.
+- **Pendência da B6-21:** o streaming do Início com `Suspense` ainda não separa as consultas (o herói espera os gráficos). Detalhe em `TAREFAS.md` → *Pendências*.
 - **Depende do usuário:**
   - F0-07 e I1-01: conta real no Pluggy;
   - A2-02 (fatura em PDF) e P2-01: amostras em `.data/samples/`;
   - A2-04: conferência de fatura;
   - Fase 5: destino da segunda cópia do backup (`BACKUP_COPY_DIR`, ver `docs/LOCAL.md`).
 - **Fora do escopo:** IA (A1-07, A4-04, B4-04); ideias com custo e esforço em [`MELHORIAS.md`](./MELHORIAS.md).
-- **Detalhes 🟢 de revisão:** `TAREFAS.md` → *Pendências de coordenação*.
+- **Detalhes 🟢 de revisão:** `TAREFAS.md` → *Pendências*.

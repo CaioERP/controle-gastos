@@ -155,30 +155,9 @@ Quadro de status em [`TAREFAS.md`](./TAREFAS.md); especificação passo a passo 
 
 ---
 
-## 7. Divisão de trabalho entre os dois agentes
+## 7. Como o trabalho é feito
 
-O trabalho é dividido em **duas trilhas** com o mínimo de arquivos em comum:
-
-| | **Agente A — Trilha Dados** | **Agente B — Trilha Interface** |
-|---|---|---|
-| Responsável por | Integrações, pipeline de ingestão, regras de domínio, categorização, jobs, cálculos | Camada de consultas (leitura), telas, gráficos, filtros, UX |
-| Pastas | `src/server/ingestion`, `categorization`, `commands`, `jobs`, `investments`, `src/app/api` | `src/server/queries`, `src/app/(app)`, `src/components` |
-| Escreve no banco | Sim (pipeline e comandos) | Não diretamente — chama **comandos** do Agente A |
-
-```
-          Agente A                  CONTRATO                    Agente B
-  ingestão / comandos  ──►  schema + tipos de domínio  ◄──  consultas / telas
-                            assinaturas dos comandos
-                            (docs/CONTRATOS.md)
-```
-
-**Como evitar bloqueio:**
-- A Fase 0 entrega **contratos + dados fictícios realistas** antes de qualquer integração. O Agente B constrói todas as telas sobre os dados fictícios enquanto o Agente A integra o Pluggy.
-- Comandos de escrita (ex.: `recategorize`) nascem como **stub funcional** na Fase 0; o Agente A troca a implementação depois sem mudar a assinatura.
-- Mudanças de contrato seguem o protocolo de [`CONTRATOS.md`](./CONTRATOS.md#protocolo-de-mudança-de-contrato).
-- Cada tarefa tem a sua branch, na pasta única do projeto (worktree só temporário, com dois agentes ao mesmo tempo); status das tarefas é marcado em `TAREFAS.md` antes de começar.
-
-Regras operacionais completas em [`../AGENTS.md`](../AGENTS.md).
+O fluxo (plano, implementação, revisão, PR e merge) está em [`../AGENTS.md`](../AGENTS.md) §2. Até 2026-10 o trabalho era dividido em duas trilhas fixas, Agente A (dados) e Agente B (interface); por isso os IDs antigos começam com `A` e `B`.
 
 ---
 
@@ -203,6 +182,6 @@ Regras operacionais completas em [`../AGENTS.md`](../AGENTS.md).
 | Meu Pluggy muda termos, ganha limites ou acaba | Alto | `SourceAdapter` plugável + importação de arquivo (Fase 2) + leitor de e-mail (MELHORIAS) |
 | Qualidade dos dados varia por banco (parcelas, atrasos, descrições) | Médio | Teste F0-07 mede antes de construir; normalizador com testes por banco |
 | Mercado Pago ou corretoras com cobertura parcial no Open Finance | Médio | Verificado no F0-07; plano B por arquivo ou lançamento manual |
-| Conflitos entre os dois agentes | Médio | Pastas com dono, contratos explícitos, worktrees, status em `TAREFAS.md` |
+| Conflitos entre tarefas em paralelo | Médio | Contratos explícitos, worktree por tarefa, status em `TAREFAS.md` |
 | Vazamento de dados financeiros | Alto | `.env*` fora do Git, autenticação antes do deploy, acesso Open Finance só de leitura |
 | Categorização errada gera desconfiança | Médio | Confiança por transação, fila de revisão, regras aprendidas, correção soberana (R9) |
