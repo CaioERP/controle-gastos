@@ -247,7 +247,7 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ✅ PR #115 |
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ✅ PR #116 |
 | M2-03 | Transações no celular | M2-02 | ✅ PR #117 |
-| M2-04 | Limites e metas: uma linha por meta | M2-03 | 🟡 em andamento |
+| M2-04 | Limites e metas: uma linha por meta | M2-03 | ✅ PR #118 |
 
 ---
 
@@ -302,3 +302,6 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [M2-02] 🟢 rótulos em caixa alta (`uppercase tracking-wider`) continuam em conexões, estabelecimento, projeção, importação, patrimônio, notificações, revisão, menu lateral e detalhe da transação — Coordenador, 2026-12-29
 - [M2-02] 🟢 Contas sem nenhuma conta nem investimento: no desktop, os cartões ficam só na coluna da esquerda — Coordenador, 2026-12-29
 - [M2-02] e2e revisao.spec.ts:131 falhou 1 vez na suíte completa (fila com 7 itens, esperado até 6) e passou isolado 2 vezes; causa não investigada — Coordenador, 2026-12-29
+- [M2-04] 🟢 meta exatamente em 100%: o cartão do Início diz "passou" e `/limites` diz "no limite" — Coordenador, 2026-12-29
+- [M2-04] 🟢 "Total orçado no mês" em `/limites` soma também metas anuais e semanais (já era assim antes da M2-04) — Coordenador, 2026-12-29
+- [M2-04] 🟢 abas de `/limites` sem `aria-controls` nem navegação por setas — Coordenador, 2026-12-29
