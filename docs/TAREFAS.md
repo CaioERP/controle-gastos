@@ -245,8 +245,8 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M1-04 | Painel de gastos que busca os próprios dados | — | ✅ PR #109 |
 | M1-05 | Peças comuns dos formulários | — | ✅ PR #113 |
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ✅ PR #115 |
-| M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | 🟡 em andamento |
-| M2-03 | Transações no celular | M2-02 | ⬜ |
+| M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | 🟡 PR #116 em revisão |
+| M2-03 | Transações no celular | M2-02 | 🟡 em andamento |
 | M2-04 | Limites e metas: uma linha por meta | M2-03 | ⬜ |
 
 ---
@@ -299,3 +299,6 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [M1-05] 🟢 Com `noValidate`, uma data opcional digitada pela metade (vencimento da posição) é salva como vazia, sem aviso — Coordenador, 2026-12-29
 - [M1-05] 🟢 Campos de valor em investimentos mostram "R$" no rótulo e dentro do campo — Coordenador, 2026-12-29
 - [M2-01] e2e accounts-connections.spec.ts:59 falhou 1 vez na suíte completa (tempo esgotado no clique em "Renomear") e passou isolado logo depois; causa não investigada — Coordenador, 2026-12-29
+- [M2-02] 🟢 rótulos em caixa alta (`uppercase tracking-wider`) continuam em conexões, estabelecimento, projeção, importação, patrimônio, notificações, revisão, menu lateral e detalhe da transação — Coordenador, 2026-12-29
+- [M2-02] 🟢 Contas sem nenhuma conta nem investimento: no desktop, os cartões ficam só na coluna da esquerda — Coordenador, 2026-12-29
+- [M2-02] e2e revisao.spec.ts:131 falhou 1 vez na suíte completa (fila com 7 itens, esperado até 6) e passou isolado 2 vezes; causa não investigada — Coordenador, 2026-12-29

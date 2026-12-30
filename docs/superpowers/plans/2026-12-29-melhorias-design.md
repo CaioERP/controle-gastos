@@ -140,6 +140,7 @@ Comportamento (abaixo de `md`; no desktop a tabela não muda, salvo onde dito):
 - "Clique para ver" some no celular; no desktop pode ficar.
 - Botão "Filtros" e etiquetas de filtro com 44 px de toque.
 - Teclado: linha focável, Enter faz o mesmo que o toque, foco visível.
+- `day-group.tsx` reserva 480 px fixos por dia fora da tela (`contain-intrinsic-size`), e um dia com 1 lançamento ocupa cerca de 90 px. Estimar pelo número de lançamentos do dia (cabeçalho + n × altura média da linha), mantendo `auto` e `content-visibility`, para a rolagem não saltar.
 
 - [ ] **Step 1:** medir o "antes" em 390 px: posição do primeiro lançamento e altura dos alvos de toque.
 - [ ] **Step 2:** cabeçalho e filtros; commit.
