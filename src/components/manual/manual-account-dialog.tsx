@@ -2,22 +2,17 @@
 
 import * as React from 'react';
 import { Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { createManualAccountAction } from '@/app/(app)/contas/actions';
 import { parseOptionalAmount } from '@/components/catalog/catalog-helpers';
+import { FormField } from '@/components/forms/form-field';
+import { MoneyInput } from '@/components/forms/money-input';
+import { SelectField } from '@/components/forms/select-field';
+import { useFormAction } from '@/components/forms/use-form-action';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ACCOUNT_TYPE_LABELS } from '@/server/domain/labels';
 
 const MANUAL_TYPES = [
@@ -31,94 +26,185 @@ const MANUAL_TYPES = [
 
 type ManualType = (typeof MANUAL_TYPES)[number]['value'];
 
-const selectClass =
-  'h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
-
-export function ManualAccountDialog() {
-  const [open, setOpen] = React.useState(false);
+function ManualAccountForm({ onClose }: { onClose: () => void }) {
   const [name, setName] = React.useState('');
   const [type, setType] = React.useState<ManualType>('wallet');
   const [initialBalance, setInitialBalance] = React.useState('');
   const [closingDay, setClosingDay] = React.useState('3');
   const [dueDay, setDueDay] = React.useState('10');
   const [creditLimit, setCreditLimit] = React.useState('');
-  const [loading, startTransition] = React.useTransition();
 
-  const resetForm = () => {
-    setName('');
-    setType('wallet');
-    setInitialBalance('');
-    setClosingDay('3');
-    setDueDay('10');
-    setCreditLimit('');
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      toast.error('Informe o nome da conta');
-      return;
-    }
-
-    let initialBalanceCents: number | undefined;
-    let parsedClosingDay: number | null | undefined;
-    let parsedDueDay: number | null | undefined;
-    let creditLimitCents: number | null | undefined;
-
-    if (type === 'credit_card') {
-      const cDay = Number(closingDay);
-      const dDay = Number(dueDay);
-      if (!Number.isInteger(cDay) || cDay < 1 || cDay > 31) {
-        toast.error('Informe um dia de fechamento entre 1 e 31');
-        return;
+  const { errors, clearError, resetErrors, pending, submit } = useFormAction({
+    validate: () => {
+      const next: Record<string, string> = {};
+      if (!name.trim()) {
+        next['manual-acc-name'] = 'Informe o nome da conta';
       }
-      if (!Number.isInteger(dDay) || dDay < 1 || dDay > 31) {
-        toast.error('Informe um dia de vencimento entre 1 e 31');
-        return;
-      }
-      parsedClosingDay = cDay;
-      parsedDueDay = dDay;
-
-      if (creditLimit.trim() !== '') {
-        const parsedLimit = parseOptionalAmount(creditLimit);
-        if (parsedLimit === undefined || (parsedLimit !== null && parsedLimit < 0)) {
-          toast.error('Informe um limite de crédito válido');
-          return;
+      if (type === 'credit_card') {
+        const cDay = Number(closingDay);
+        const dDay = Number(dueDay);
+        if (!Number.isInteger(cDay) || cDay < 1 || cDay > 31) {
+          next['manual-acc-closing-day'] = 'Informe um dia de fechamento entre 1 e 31';
         }
-        creditLimitCents = parsedLimit;
+        if (!Number.isInteger(dDay) || dDay < 1 || dDay > 31) {
+          next['manual-acc-due-day'] = 'Informe um dia de vencimento entre 1 e 31';
+        }
+        if (creditLimit.trim() !== '') {
+          const parsedLimit = parseOptionalAmount(creditLimit);
+          if (parsedLimit === undefined || (parsedLimit !== null && parsedLimit < 0)) {
+            next['manual-acc-limit'] = 'Informe um limite de crédito válido';
+          }
+        }
+      } else if (initialBalance.trim() !== '' && parseOptionalAmount(initialBalance) === undefined) {
+        next['manual-acc-balance'] = 'Informe um valor de saldo válido';
       }
-    } else if (initialBalance.trim() !== '') {
-      const parsed = parseOptionalAmount(initialBalance);
-      if (parsed === undefined) {
-        toast.error('Informe um valor de saldo válido');
-        return;
-      }
-      if (parsed !== null) {
-        initialBalanceCents = parsed;
-      }
-    }
+      return next;
+    },
+    action: () => {
+      const isCard = type === 'credit_card';
+      const parsedBalance = !isCard && initialBalance.trim() !== '' ? parseOptionalAmount(initialBalance) : null;
+      const parsedLimit = isCard && creditLimit.trim() !== '' ? parseOptionalAmount(creditLimit) : undefined;
 
-    startTransition(async () => {
-      const res = await createManualAccountAction({
-        name: trimmedName,
+      return createManualAccountAction({
+        name: name.trim(),
         type,
-        initialBalanceCents,
-        closingDay: parsedClosingDay,
-        dueDay: parsedDueDay,
-        creditLimitCents,
+        initialBalanceCents: parsedBalance ?? undefined,
+        closingDay: isCard ? Number(closingDay) : undefined,
+        dueDay: isCard ? Number(dueDay) : undefined,
+        creditLimitCents: parsedLimit,
       });
+    },
+    successMessage: 'Conta manual criada com sucesso',
+    onSuccess: onClose,
+  });
 
-      if (!res.ok) {
-        toast.error(res.error.message);
-        return;
-      }
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="space-y-4"
+    >
+      <FormField id="manual-acc-name" label="Nome da conta *" error={errors['manual-acc-name']}>
+        <Input
+          placeholder="Ex.: Carteira de dinheiro"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearError('manual-acc-name');
+          }}
+          maxLength={100}
+        />
+      </FormField>
 
-      toast.success('Conta manual criada com sucesso');
-      resetForm();
-      setOpen(false);
-    });
-  };
+      <FormField id="manual-acc-type" label="Tipo">
+        <SelectField
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value as ManualType);
+            resetErrors();
+          }}
+        >
+          {MANUAL_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </SelectField>
+      </FormField>
+
+      {type === 'credit_card' ? (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              id="manual-acc-closing-day"
+              label="Dia de fechamento *"
+              error={errors['manual-acc-closing-day']}
+            >
+              <Input
+                type="number"
+                min={1}
+                max={31}
+                placeholder="3"
+                value={closingDay}
+                onChange={(e) => {
+                  setClosingDay(e.target.value);
+                  clearError('manual-acc-closing-day');
+                }}
+              />
+            </FormField>
+
+            <FormField
+              id="manual-acc-due-day"
+              label="Dia de vencimento *"
+              error={errors['manual-acc-due-day']}
+            >
+              <Input
+                type="number"
+                min={1}
+                max={31}
+                placeholder="10"
+                value={dueDay}
+                onChange={(e) => {
+                  setDueDay(e.target.value);
+                  clearError('manual-acc-due-day');
+                }}
+              />
+            </FormField>
+          </div>
+
+          <FormField
+            id="manual-acc-limit"
+            label="Limite total (R$)"
+            hint="Opcional."
+            error={errors['manual-acc-limit']}
+          >
+            <MoneyInput
+              value={creditLimit}
+              onChange={(e) => {
+                setCreditLimit(e.target.value);
+                clearError('manual-acc-limit');
+              }}
+            />
+          </FormField>
+        </>
+      ) : (
+        <FormField
+          id="manual-acc-balance"
+          label="Saldo inicial (R$)"
+          hint="Opcional. Pode ser ajustado depois por lançamentos."
+          error={errors['manual-acc-balance']}
+        >
+          <MoneyInput
+            value={initialBalance}
+            onChange={(e) => {
+              setInitialBalance(e.target.value);
+              clearError('manual-acc-balance');
+            }}
+          />
+        </FormField>
+      )}
+
+      <DialogFooter className="mt-6">
+        <DialogClose
+          render={
+            <Button type="button" variant="outline" disabled={pending}>
+              Cancelar
+            </Button>
+          }
+        />
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Salvando...' : 'Criar conta'}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function ManualAccountDialog() {
+  const [open, setOpen] = React.useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -138,103 +224,7 @@ export function ManualAccountDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="manual-acc-name">Nome da conta *</Label>
-            <Input
-              id="manual-acc-name"
-              placeholder="Ex.: Carteira de dinheiro"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={100}
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="manual-acc-type">Tipo</Label>
-            <select
-              id="manual-acc-type"
-              className={selectClass}
-              value={type}
-              onChange={(e) => setType(e.target.value as ManualType)}
-            >
-              {MANUAL_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {type === 'credit_card' ? (
-            <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-acc-closing-day">Dia de fechamento *</Label>
-                  <Input
-                    id="manual-acc-closing-day"
-                    type="number"
-                    min={1}
-                    max={31}
-                    placeholder="3"
-                    value={closingDay}
-                    onChange={(e) => setClosingDay(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-acc-due-day">Dia de vencimento *</Label>
-                  <Input
-                    id="manual-acc-due-day"
-                    type="number"
-                    min={1}
-                    max={31}
-                    placeholder="10"
-                    value={dueDay}
-                    onChange={(e) => setDueDay(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="manual-acc-limit">Limite total (R$)</Label>
-                <Input
-                  id="manual-acc-limit"
-                  placeholder="0,00"
-                  value={creditLimit}
-                  onChange={(e) => setCreditLimit(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">Opcional.</p>
-              </div>
-            </>
-          ) : (
-            <div className="space-y-1.5">
-              <Label htmlFor="manual-acc-balance">Saldo inicial (R$)</Label>
-              <Input
-                id="manual-acc-balance"
-                placeholder="0,00"
-                value={initialBalance}
-                onChange={(e) => setInitialBalance(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">Opcional. Pode ser ajustado depois por lançamentos.</p>
-            </div>
-          )}
-
-          <DialogFooter className="mt-6">
-            <DialogClose
-              render={
-                <Button type="button" variant="outline" disabled={loading}>
-                  Cancelar
-                </Button>
-              }
-            />
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Salvando...' : 'Criar conta'}
-            </Button>
-          </DialogFooter>
-        </form>
+        <ManualAccountForm onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
