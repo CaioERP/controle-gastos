@@ -138,7 +138,7 @@ function ManualHoldingForm({
       </DialogHeader>
 
       {accounts.length === 0 ? (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
           Nenhuma conta encontrada. Crie primeiro uma conta de investimento na aba{' '}
           <Link href="/contas" className="underline font-semibold">
             Contas e cartões

@@ -282,7 +282,7 @@ export function ManualTransactionDialog({ accounts, categories, today }: ManualT
 
         {accounts.length === 0 ? (
           <div className="space-y-4 py-4">
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
+            <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
               <p className="font-medium">Nenhuma conta manual disponível</p>
               <p className="mt-1 text-xs">
                 Para fazer lançamentos manuais, você precisa primeiro criar uma carteira ou conta manual.
