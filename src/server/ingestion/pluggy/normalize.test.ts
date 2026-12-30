@@ -144,4 +144,29 @@ describe('pluggy normalizer', () => {
     expect(norm.cardLast4).toBe('4444');
     expect(norm.invoiceExternalId).toBe('bill-99');
   });
+
+  it('extrai closingDay e dueDay sem deslocar meia-noite UTC para o dia anterior', () => {
+    for (const [closeDate, dueDate] of [
+      ['2026-10-10T00:00:00.000Z', '2026-10-10T00:00:00.000Z'],
+      ['2026-10-10', '2026-10-10'],
+      ['2026-10-10T03:00:00.000Z', '2026-10-10T03:00:00.000Z'],
+    ]) {
+      const account = normalizePluggyAccount(
+        {
+          id: 'acc-cc',
+          itemId: 'item-1',
+          type: 'CREDIT',
+          name: 'Cartão',
+          balance: 100,
+          creditData: {
+            balanceCloseDate: closeDate,
+            balanceDueDate: dueDate,
+          },
+        },
+        'Banco Teste',
+      );
+      expect(account.closingDay).toBe(10);
+      expect(account.dueDay).toBe(10);
+    }
+  });
 });

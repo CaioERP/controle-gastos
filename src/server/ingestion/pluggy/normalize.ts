@@ -21,6 +21,18 @@ function toSaoPauloDateString(raw: string): string {
   return format(new TZDate(d, TZ), 'yyyy-MM-dd');
 }
 
+function extractCreditDay(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  const d = new Date(trimmed);
+  if (isNaN(d.getTime())) return null;
+  // Datas de ciclo sem horário ou em meia-noite UTC representam o dia civil da fonte, não um instante
+  const iso = /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?Z)?$/.test(trimmed)
+    ? trimmed.slice(0, 10)
+    : toSaoPauloDateString(trimmed);
+  return parseInt(iso.slice(8, 10), 10);
+}
+
 /**
  * Normaliza uma conta retornada pela API da Pluggy para a estrutura única RawAccount.
  */
@@ -52,23 +64,8 @@ export function normalizePluggyAccount(
   // Em conta-cartão, armazene saldo negativo (dívida acumulada da fatura)
   const balanceCents = type === 'credit_card' ? -Math.abs(cents) : cents;
 
-  let closingDay: number | null = null;
-  if (acc.creditData?.balanceCloseDate) {
-    const d = new Date(acc.creditData.balanceCloseDate);
-    if (!isNaN(d.getTime())) {
-      const iso = toSaoPauloDateString(acc.creditData.balanceCloseDate);
-      closingDay = parseInt(iso.slice(8, 10), 10);
-    }
-  }
-
-  let dueDay: number | null = null;
-  if (acc.creditData?.balanceDueDate) {
-    const d = new Date(acc.creditData.balanceDueDate);
-    if (!isNaN(d.getTime())) {
-      const iso = toSaoPauloDateString(acc.creditData.balanceDueDate);
-      dueDay = parseInt(iso.slice(8, 10), 10);
-    }
-  }
+  const closingDay = extractCreditDay(acc.creditData?.balanceCloseDate);
+  const dueDay = extractCreditDay(acc.creditData?.balanceDueDate);
 
   return {
     externalId: acc.id,
