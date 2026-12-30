@@ -1,35 +1,14 @@
 # Quadro de Tarefas
 
-> **Fonte única de status.** Editado **somente no checkout de integração** (`controle-gastos/`, branch `main`) — ver `AGENTS.md` §3.
+> **Fonte única de status.** Editado **somente na branch `main`** — ver `AGENTS.md` §2.
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
-> **Última atualização por:** Coordenador / Revisor (2026-12-29 — app instalado no PC no lugar da nuvem).
+> **Última atualização:** 2026-12-29 (app instalado no PC; fim da divisão em Agente A e Agente B).
 >
-> **Prioridade atual:** Fase 5 (deploy). O app está instalado no PC do usuário desde 2026-12-29, com PostgreSQL ([`LOCAL.md`](./LOCAL.md)). O acesso pelo Tailscale Serve (HTTPS) também está ativo. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md). Falta testar o PWA e o push no celular de verdade.
+> **Situação atual:** o app está instalado no PC do usuário desde 2026-12-29, com PostgreSQL ([`LOCAL.md`](./LOCAL.md)). O acesso pelo Tailscale Serve (HTTPS) também está ativo. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md). Falta testar o PWA e o push no celular de verdade.
 
 **Legenda:** ⬜ livre · 🟡 em andamento (quem) · 🔴 bloqueada (motivo em Pendências) · ✅ concluída · ⏸️ fora do escopo por enquanto
 
-**Regra para pegar tarefa:** status ⬜ **e** todas as dependências ✅ **e** é da sua trilha (A ou B). Tarefas `H-*` são do usuário. Sem antecipar tarefas (ver `AGENTS.md` §3). Prompts de cada rodada, em ordem: [`PROMPTS.md`](./PROMPTS.md).
-
----
-
-## Ondas de execução (o que roda em paralelo)
-
-```
-            Agente A (Dados)                          Agente B (Interface)
-Onda 1   F0-01 scaffold ──────────────────────────►  (aguarda F0-01)
-Onda 2   F0-02 banco → F0-03 contratos            │  F0-05 layout → F0-06 autenticação
-Onda 3   F0-07 teste Pluggy (precisa H-01/H-02)   │  F0-04 dados fictícios (precisa F0-03)
-         A1-06 categorização determinística       │
-Onda 4   A1-01 cliente Pluggy · A1-02 normalizador │  B1-01 agregações · B1-02 listagens
-         A1-07 categorização IA (precisa H-03)    │  B1-09 categorias e regras
-Onda 5   A1-03 sincronização                      │  B1-03 filtros e seletor de visão
-         A1-08 comandos completos                 │  B1-06 contas · B1-07 faturas
-Onda 6   A1-04 faturas/parcelas · A1-05 natureza  │  B1-04 dashboard · B1-05 transações · B1-08 análise
-         A1-09 jobs                               │  B1-10 revisão
-Onda 7   ───────────── I1-01 integração ponta a ponta (A + B) → MARCO M1 ─────────────
-```
-
-Se o usuário ainda não fez H-01/H-02, o Agente A adianta A1-06 e A1-08, que não dependem do Pluggy.
+**Para começar uma tarefa:** status ⬜ e todas as dependências ✅. Tarefas `H-*` são do usuário. A coluna "Agente" e os prefixos `A`/`B` dos IDs são da divisão antiga e não limitam quem faz.
 
 ---
 
@@ -38,11 +17,11 @@ Se o usuário ainda não fez H-01/H-02, o Agente A adianta A1-06 e A1-08, que n�
 | ID | Tarefa | Necessária para | Status |
 |---|---|---|---|
 | H-01 | Criar conta no Meu Pluggy e conectar Nubank, Itaú e Mercado Pago | F0-07 | ⬜ |
-| H-02 | Criar aplicação no dashboard da Pluggy; colocar `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET` no `.env.local` | F0-07 | ⬜ |
+| H-02 | Criar aplicação no dashboard da Pluggy; colocar `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET` no `.env.local` | F0-07 | ✅ (chaves em uso no app instalado) |
 | H-03 | Criar chave da Claude API; colocar `ANTHROPIC_API_KEY` no `.env.local` | — | ⏸️ adiada: IA fora do escopo por enquanto (decisão do usuário, 2026-10-20) |
 | H-04 | Exportar 1 fatura e 1 extrato de cada banco (PDF/CSV/OFX) para `.data/samples/` | Fase 2 | ⬜ |
 | H-05 | Conectar Inter/PagBank no Meu Pluggy quando abrir as contas | — | ⬜ |
-| H-06 | Informar a senha do PostgreSQL e a senha nova do app, confirmar o aviso de administrador do Windows e instalar o Tailscale no celular (passo a passo em `docs/LOCAL.md`) | PR #107 | ⬜ |
+| H-06 | Informar a senha do PostgreSQL e a senha nova do app, confirmar o aviso de administrador do Windows e instalar o Tailscale no celular (passo a passo em `docs/LOCAL.md`) | PR #107 | ✅ 2026-12-29 |
 | H-07 | Revisar a fila de categorização nas primeiras semanas | Após M1 | ⬜ |
 
 ---
@@ -223,12 +202,12 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 | B4-03 | Tela de projeção (`/projecao`) | B | P4-00, A4-03 | ✅ (#67, via #68) |
 | B4-04 | Tela de perguntas / chat (`/perguntas`) | B | — | ⏸️ fora do escopo por enquanto (IA desligada); ver MELHORIAS |
 | P5-00 | Detalhar a Fase 5 — decidido: **app no PC do usuário + PostgreSQL + Tailscale** (usuário, 2026-12-29), no lugar de Vercel + Supabase + Cloudflare | forte | Fase 4 (ou antes, se o usuário quiser deploy cedo) | ✅ PR #107 |
-| A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | 🟡 código na main (#107); instalação espera a H-06 |
-| A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | 🟡 código na main (#107); instalação espera a H-06 |
+| A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | ✅ PR #107; instalado em 2026-12-29 |
+| A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | ✅ PR #107; instalado em 2026-12-29 |
 | B5-01 | Endurecimento da autenticação e PWA | B | P5-00 | ✅ autenticação no PR #75 (2FA, limite de tentativas, cabeçalhos); o PWA passou para a B6-07 |
 | B5-02 | CI no GitHub Actions (check + e2e) | B | P5-00, H-06 | ⬜ |
-| A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | 🟡 script na main (#107); cópia real espera a H-06 |
-| A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | 🟡 código na main (#107); instalação espera a H-06 |
+| A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | ✅ PR #107; instalado em 2026-12-29 |
+| A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | ✅ PR #107; instalado em 2026-12-29 |
 
 ---
 
@@ -251,9 +230,9 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 
 ---
 
-## Pendências de coordenação
+## Pendências
 
-> Formato: `- [ID] pergunta ou pedido objetivo — Agente X, AAAA-MM-DD`. Quem resolver, risca (`~~...~~`) e anota a decisão.
+> Formato: `- [ID] pergunta ou pedido objetivo — AAAA-MM-DD`. Quem resolver, risca (`~~...~~`) e anota a decisão.
 
 - [A1-06] PLUGGY_CATEGORY_SEED vazio até a F0-07 rodar (precisa de H-01/H-02) — Agente A, 2026-10-18. Ao preencher: rodar o seed de novo NÃO troca uma categoria ativa por outra ativa no provider_category_map; corrigir entrada já gravada exige migração de dados (ver provider-map.ts)
 - ~~[A1-06 → A1-03] registrar categorizeTransactions no pipeline.ts quando a A1-03 criar o arquivo — Agente A, 2026-10-18~~ — feito no PR #35 (com `{ llm: categorizeWithLlm }`), 2026-10-20
@@ -291,7 +270,7 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [Revisão F6.2 #98–#102] 🟢 restantes (`InstitutionSection` e `CrosstabMobile` foram removidos no PR #105): `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
 - [Revisão F6.2 #104] 🟡 B6-21: o streaming do Início não acontece — os `<Suspense>` envolvem componentes que já recebem os dados prontos; para o herói aparecer antes, cada seção precisa virar Server Component assíncrono com a própria consulta. 🟢 o `opacity-60` dos filtros vale só para os chips — Coordenador, 2026-10-24
 - [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
-- [Segurança] 🟠 Next.js 16.4.2 tem avisos moderados no `npm audit`, corrigidos na 16.5.3; `es-toolkit` (alto) e `semver` (moderado) têm correção por `npm audit fix`. Fazer num PR próprio — Coordenador, 2026-12-29
+- ~~[Segurança] 🟠 Next.js 16.4.2 tem avisos moderados no `npm audit`, corrigidos na 16.5.3; `es-toolkit` (alto) e `semver` (moderado) têm correção por `npm audit fix`. Fazer num PR próprio — Coordenador, 2026-12-29~~ — feito no PR #108 (M1-00)
 - [M1-01] 🟢 `commands/accounts.ts`: se recalcular as faturas falhar ao trocar o ciclo do cartão, o erro só vai para o log e a tela mostra sucesso — Coordenador, 2026-12-29
 - [M1-01] 🟢 Compra manual com data antiga cria uma fatura passada já como atrasada — Coordenador, 2026-12-29
 - [M1-02] 🟢 O aviso de consentimento diz "expira em 1 dias" (texto anterior à tarefa) — Coordenador, 2026-12-29
