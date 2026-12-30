@@ -152,7 +152,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
 
             {freeToSpend.events.length > 0 && (
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-muted-foreground block">
                   Eventos previstos ({freeToSpend.events.length})
                 </span>
                 <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">

@@ -102,14 +102,14 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 ### Início — `/`
 - **O que faz:** três abas (`aba=conta|cartoes|geral`, padrão `conta`) e a faixa "Precisa de você" (revisão pendente, fatura vencendo, conexão com erro, meta acima de 90%, job com falha nas últimas 48 h). Abas e período ficam na mesma linha (`PeriodOnlyBar compact`).
 - **Aba Conta:**
-  - herói "Livre para gastar até DD/MM": saldo menos faturas e contas fixas até o fim do mês, com barra e o Popover "Ver a conta" item por item;
+  - herói "Livre para gastar até DD/MM": saldo menos faturas e contas fixas até o fim do mês, com barra e o Popover "Ver a conta" item por item. Abaixo, o que vence nos 7 dias depois do fim do mês (`dueAfter`), sem descontar do valor livre;
   - chips por instituição;
   - saldo dos últimos 90 dias com previsão tracejada;
   - fluxo do mês (entradas, saídas, sobra e a quebra das saídas);
   - últimas transações (`TransactionRow compact`);
   - rosca "Para onde foi o dinheiro" (`rosca=categoria|forma`).
   - No desktop, 2 colunas.
-- **Aba Cartões:** herói "Faturas abertas", cartões em linha com barra de limite, parcelas futuras por cartão (`parcelas=<accountId>`) e rosca.
+- **Aba Cartões:** herói "Faturas a pagar", cartões em linha com barra de limite, parcelas futuras por cartão (`parcelas=<accountId>`) e rosca.
 - **Aba Visão geral:** `FilterBar` completa no desktop, faixa de 6 números (`StatStrip`), ritmo do mês, card de metas, rosca, barras com toggle, evolução, top 5 lojas e próximas faturas.
 - **Dados:** `home/attention.ts`, `home/free-to-spend.ts`, `home/cash-accounts.ts`, `home/pace.ts`, `home/limits-summary.ts`, `queries/dashboard.ts` e `queries/breakdown.ts`.
 - **Componentes:** `components/home/**` e `components/charts/breakdown-donut.tsx` (fatias por `toDonutSlices`).
@@ -159,7 +159,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 ### Contas e cartões — `/contas`
 - **O que faz:**
-  - faixa de 4 números (em contas, faturas abertas, limite disponível, investido), que respeita `includeInTotals`;
+  - faixa de 4 números (em contas, faturas a pagar, limite disponível, investido), que respeita `includeInTotals`;
   - listas por tipo (Contas, Cartões, Investimentos; 2 colunas no desktop);
   - cartão em linha com status da fatura e barra de limite;
   - menu ⋯ com renomear, incluir nos totais, ocultar, configurar ciclo (fechamento e vencimento) e ver transações;

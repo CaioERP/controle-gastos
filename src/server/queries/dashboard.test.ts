@@ -118,6 +118,16 @@ describe('queries / dashboard', () => {
       expect(k.cardCount).toBe(1);
     });
 
+    it('visão por cartão: mesma dívida da visão geral, não só a próxima fatura', async () => {
+      const [card] = await db.select().from(accounts).where(eq(accounts.type, 'credit_card')).orderBy(accounts.name);
+      const overview = await getAccountsOverview(db, { today: TODAY });
+      const inst = overview.find((i) => i.institution.id === card!.institutionId)!;
+      const k = await getDashboardKpis(db, { ...OCT, accountIds: [card!.id] }, { today: TODAY, overview });
+      expect(inst.accounts.filter((x) => x.type === 'credit_card')).toHaveLength(1);
+      expect(k.openInvoicesCents).toBe(inst.totals.cardDebtCents);
+      expect(k.openInvoicesCents).toBeGreaterThan(0);
+    });
+
     it('visão por conta corrente: saldo só daquela conta, sem faturas', async () => {
       const [conta] = await db.select().from(accounts).where(eq(accounts.name, 'Nubank Conta'));
       const o = oracle(['nubank-conta']);

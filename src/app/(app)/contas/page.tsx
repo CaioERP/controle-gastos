@@ -55,8 +55,7 @@ export default async function ContasPage() {
       if (acc.type === 'credit_card') {
         cardAccounts.push(item);
         if (acc.includeInTotals) {
-          const invTotal = Math.max(0, acc.credit?.openInvoice?.totalCents ?? 0);
-          totalOpenInvoicesCents += invTotal;
+          totalOpenInvoicesCents += acc.credit?.debtCents ?? 0;
           if (acc.credit?.openInvoice?.dueDate) {
             if (!nextDueDate || acc.credit.openInvoice.dueDate < nextDueDate) {
               nextDueDate = acc.credit.openInvoice.dueDate;
@@ -149,13 +148,7 @@ export default async function ContasPage() {
                 }
               >
                 {checkingAccounts.length > 0 && (
-                  <Section
-                    title={
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Contas
-                      </span>
-                    }
-                  >
+                  <Section title="Contas">
                     <div className="divide-y divide-border/40">
                       {checkingAccounts.map((acc) => (
                         <AccountRow key={acc.id} account={acc} institution={acc.institution} />
@@ -167,13 +160,7 @@ export default async function ContasPage() {
                 {/* No desktop Investimentos fica na coluna da esquerda abaixo de Contas */}
                 {investmentAccounts.length > 0 && (
                   <div className="hidden lg:block">
-                    <Section
-                      title={
-                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Investimentos
-                        </span>
-                      }
-                    >
+                    <Section title="Investimentos">
                       <div className="divide-y divide-border/40">
                         {investmentAccounts.map((acc) => (
                           <AccountRow key={acc.id} account={acc} institution={acc.institution} />
@@ -195,13 +182,7 @@ export default async function ContasPage() {
                 }
               >
                 {cardAccounts.length > 0 && (
-                  <Section
-                    title={
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Cartões
-                      </span>
-                    }
-                  >
+                  <Section title="Cartões">
                     <div className="divide-y divide-border/40">
                       {cardAccounts.map((acc) => (
                         <CardAccountRow key={acc.id} account={acc} institution={acc.institution} />
@@ -213,13 +194,7 @@ export default async function ContasPage() {
                 {/* No celular Investimentos aparece na ordem Contas -> Cartões -> Investimentos */}
                 {investmentAccounts.length > 0 && (
                   <div className="lg:hidden">
-                    <Section
-                      title={
-                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Investimentos
-                        </span>
-                      }
-                    >
+                    <Section title="Investimentos">
                       <div className="divide-y divide-border/40">
                         {investmentAccounts.map((acc) => (
                           <AccountRow key={acc.id} account={acc} institution={acc.institution} />

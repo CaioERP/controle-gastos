@@ -27,6 +27,7 @@ export type InstitutionWithAccounts = {
       availableCents: number | null;
       closingDay: number | null;
       dueDay: number | null;
+      debtCents: number;
       openInvoice: { id: string; totalCents: number; dueDate: string; status: InvoiceStatus } | null;
     };
     cards: Array<{ id: string; last4: string; isVirtual: boolean; isAdditional: boolean; brand: string | null }>;
@@ -46,7 +47,7 @@ const ACCOUNT_TYPE_SORT_ORDER: Record<AccountType, number> = {
 /**
  * Contas agrupadas por instituição.
  * - openInvoice: fatura não paga de vencimento mais próximo >= hoje (ou a vencida mais antiga).
- * - totals.cardDebtCents: faturas fechadas/vencidas ainda não pagas + a fatura aberta atual
+ * - credit.debtCents e totals.cardDebtCents: faturas fechadas/vencidas ainda não pagas + a fatura aberta atual
  *   (a aberta de menor mês de referência). Parcelas de meses futuros não entram.
  * - opts.today: data de referência (padrão: hoje em São Paulo). Testes devem sempre informá-la.
  */
@@ -155,12 +156,13 @@ export async function getAccountsOverview(
     const formattedAccounts = rawAccounts.map((a) => {
       const accCards = cardsByAccount.get(a.id) ?? [];
       const openInv = a.type === 'credit_card' ? pickOpenInvoice(invoicesByAccount.get(a.id)) : null;
+      const debtCents = a.type === 'credit_card' ? cardDebt(invoicesByAccount.get(a.id)) : 0;
 
       if (a.includeInTotals) {
         if (a.type !== 'credit_card' && a.type !== 'investment') {
           totalBalanceCents += a.balanceCents;
         } else if (a.type === 'credit_card') {
-          totalCardDebtCents += cardDebt(invoicesByAccount.get(a.id));
+          totalCardDebtCents += debtCents;
         }
       }
 
@@ -180,6 +182,7 @@ export async function getAccountsOverview(
                 availableCents: a.availableLimitCents,
                 closingDay: a.closingDay,
                 dueDay: a.dueDay,
+                debtCents,
                 openInvoice: openInv,
               }
             : null,

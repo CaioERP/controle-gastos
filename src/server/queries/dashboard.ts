@@ -59,8 +59,7 @@ type View = Pick<TxFilters, 'institutionIds' | 'accountIds'>;
 /**
  * Situação atual das contas (independe do período), restrita à visão (instituição/conta).
  * - Sem visão ou por instituição: soma `totals.balanceCents` e `totals.cardDebtCents` (getAccountsOverview).
- * - Por conta: soma o saldo das contas escolhidas; para cartões, como a dívida por conta não é exposta,
- *   usa o total da fatura aberta (openInvoice).
+ * - Por conta: soma o saldo e, nos cartões, `credit.debtCents` das contas escolhidas (mesma regra dos totais).
  */
 export function summarizeAccounts(overview: InstitutionWithAccounts[], view: View = {}): AccountsSnapshot {
   const instFilter = view.institutionIds?.length ? new Set(view.institutionIds) : null;
@@ -79,7 +78,7 @@ export function summarizeAccounts(overview: InstitutionWithAccounts[], view: Vie
 
     if (accFilter) {
       for (const a of accs) {
-        if (a.type === 'credit_card') openInvoicesCents += Math.max(0, a.credit?.openInvoice?.totalCents ?? 0);
+        if (a.type === 'credit_card') openInvoicesCents += a.credit?.debtCents ?? 0;
         else balanceCents += a.balanceCents;
       }
     } else {
@@ -92,7 +91,7 @@ export function summarizeAccounts(overview: InstitutionWithAccounts[], view: Vie
       if (a.type === 'credit_card') {
         if (counts) cardCount++;
         const inv = a.credit?.openInvoice;
-        // Mesma regra do KPI "Faturas abertas": cartão fora dos totais não entra na lista.
+        // Mesma regra do KPI "Faturas a pagar": cartão fora dos totais não entra na lista.
         if (inv && counts) {
           upcomingInvoices.push({
             accountId: a.id,

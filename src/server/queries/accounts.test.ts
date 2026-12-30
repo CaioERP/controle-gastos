@@ -59,7 +59,9 @@ describe('queries / accounts', () => {
         const currentOpen = unpaid
           .filter((i) => i.status === 'open')
           .sort((a, b) => a.referenceMonth.localeCompare(b.referenceMonth))[0];
-        expectedDebt += closedOrOverdue + (currentOpen?.totalCents ?? 0);
+        const accDebt = closedOrOverdue + (currentOpen?.totalCents ?? 0);
+        expect(acc.credit!.debtCents).toBe(accDebt);
+        expectedDebt += accDebt;
       }
       expect(inst.totals.cardDebtCents).toBe(expectedDebt);
     }

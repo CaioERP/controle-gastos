@@ -33,8 +33,8 @@ export function InvoicesHero({ openInvoicesCents, upcomingInvoices, className }:
   }
 
   return (
-    <section aria-label="Faturas abertas" className={cn('space-y-1', className)}>
-      <div className="text-xs sm:text-sm text-muted-foreground">Faturas abertas</div>
+    <section aria-label="Faturas a pagar" className={cn('space-y-1', className)}>
+      <div className="text-xs sm:text-sm text-muted-foreground">Faturas a pagar</div>
       <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-foreground">
         <Money cents={openInvoicesCents} />
       </div>
