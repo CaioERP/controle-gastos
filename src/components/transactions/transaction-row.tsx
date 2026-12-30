@@ -44,21 +44,28 @@ export const TransactionRow = React.memo(function TransactionRow({
 
   const [mobilePickerOpen, setMobilePickerOpen] = React.useState(false);
   const pickerClosedAtRef = React.useRef(0);
+  const pressDismissesPickerRef = React.useRef(false);
+
+  const pickerJustClosed = () => Date.now() - pickerClosedAtRef.current < 200;
 
   const handlePickerOpenChange = React.useCallback((next: boolean) => {
     setMobilePickerOpen(next);
     if (!next) pickerClosedAtRef.current = Date.now();
   }, []);
 
+  // Tocar na linha com o seletor aberto só o fecha. O fechamento pode vir no início ou no fim do toque,
+  // por isso o início é registrado aqui e o clique confere os dois.
+  const handleRowPointerDown = () => {
+    pressDismissesPickerRef.current = mobilePickerOpen || pickerJustClosed();
+  };
+
   // No celular, linha sem categoria abre o seletor de categoria; com categoria (ou no desktop) abre o detalhe.
   const handleRowAction = () => {
-    if (uncategorized) {
-      const isDesktop = !compact && typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
-      if (!isDesktop) {
-        if (Date.now() - pickerClosedAtRef.current < 200) return;
-        setMobilePickerOpen(true);
-        return;
-      }
+    const dismissing = pressDismissesPickerRef.current || pickerJustClosed();
+    pressDismissesPickerRef.current = false;
+    if (uncategorized && !window.matchMedia('(min-width: 768px)').matches) {
+      if (!dismissing) setMobilePickerOpen(true);
+      return;
     }
     onOpen(tx);
   };
@@ -93,15 +100,17 @@ export const TransactionRow = React.memo(function TransactionRow({
             {/* Botão na descrição (centro em Col 1 no desktop) estendido para a linha inteira via ::after */}
             <button
               type="button"
+              onPointerDown={handleRowPointerDown}
               onClick={handleRowAction}
               className={cn(
-                'min-w-0 flex-1 py-3 -my-3 text-left text-sm font-medium outline-none hover:underline line-clamp-2 break-words',
+                'min-w-0 flex-1 py-3 -my-3 text-left text-sm font-medium outline-none hover:underline',
                 'after:absolute after:inset-0 after:z-0 after:content-[""]',
                 'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring',
-                !compact && 'md:py-0 md:my-0 md:line-clamp-none md:truncate',
+                'md:py-0 md:my-0',
               )}
             >
-              {tx.description}
+              {/* O recorte fica no texto: no botão, o preenchimento deixaria aparecer parte da 3ª linha */}
+              <span className="line-clamp-2 break-words md:block md:truncate">{tx.description}</span>
             </button>
             <Money
               sensitive={false}
@@ -151,14 +160,11 @@ export const TransactionRow = React.memo(function TransactionRow({
                   ·{' '}
                   <Link
                     href={`/estabelecimentos/${tx.merchant!.id}`}
-                    className={cn(
-                      'relative z-10 hover:underline focus-visible:underline',
-                      compact ? 'hidden' : 'hidden md:inline',
-                    )}
+                    className="relative z-10 hidden hover:underline focus-visible:underline md:inline"
                   >
                     {tx.merchant!.name}
                   </Link>
-                  <span className={cn(!compact && 'md:hidden')}>{tx.merchant!.name}</span>
+                  <span className="md:hidden">{tx.merchant!.name}</span>
                 </span>
               )}
               {tx.installment && (
@@ -194,7 +200,7 @@ export const TransactionRow = React.memo(function TransactionRow({
                   onClick={() => onOpen(tx)}
                   aria-label="Detalhes"
                   title="Detalhes"
-                  className="size-11 text-muted-foreground hover:text-foreground"
+                  className="size-11 text-muted-foreground hover:text-foreground md:hidden"
                 >
                   <ChevronRight className="size-4" />
                 </Button>

@@ -68,7 +68,7 @@ export function CategoryCell({
             aria-label={`Alterar categoria (atual: ${current})`}
             className={cn(
               'min-w-0 max-w-full rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              touchTarget && 'inline-flex min-h-11 min-w-11 items-center justify-center px-1',
+              touchTarget && 'inline-flex min-h-11 min-w-11 items-center justify-center px-1 md:min-h-0 md:min-w-0 md:px-0',
             )}
           >
             <CategoryBadgeContent category={tx.category} source={tx.categorySource} className="hover:brightness-95" />
