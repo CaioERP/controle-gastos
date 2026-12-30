@@ -35,3 +35,31 @@ describe('RealPluggyApi.fetchInvestments', () => {
     expect(new Set(res.map((r) => r.id)).size).toBe(25);
   });
 });
+
+describe('RealPluggyApi.fetchAccounts', () => {
+  it('traz as caixinhas informadas em bankData', async () => {
+    const reserved = {
+      name: 'Viagem',
+      identification: 'res-1',
+      availableAmounts: [{ amount: 100, currencyCode: 'BRL', remuneration: null }],
+    };
+    const fakeClient = {
+      fetchAccounts: async () => ({
+        results: [
+          {
+            id: 'acc-1',
+            itemId: 'item-1',
+            type: 'BANK',
+            name: 'Conta',
+            balance: 0,
+            bankData: { hasReservedBalance: true, reservedBalances: [reserved] },
+          },
+        ],
+      }),
+    } as unknown as PluggyClient;
+
+    const [acc] = await new RealPluggyApi(fakeClient).fetchAccounts('item-1');
+
+    expect(acc!.bankData).toEqual({ hasReservedBalance: true, reservedBalances: [reserved] });
+  });
+});

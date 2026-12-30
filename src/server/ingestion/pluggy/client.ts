@@ -100,6 +100,12 @@ export class RealPluggyApi implements PluggyApi {
                 : null,
             }
           : null,
+        bankData: acc.bankData
+          ? {
+              hasReservedBalance: acc.bankData.hasReservedBalance ?? null,
+              reservedBalances: acc.bankData.reservedBalances ?? null,
+            }
+          : null,
       }));
     });
   }

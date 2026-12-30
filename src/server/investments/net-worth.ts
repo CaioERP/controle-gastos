@@ -11,11 +11,13 @@ import {
 } from '@/server/db/schema';
 import { today } from '@/server/domain/dates';
 import type { AssetClass } from '@/server/domain/enums';
+import { sumReservesCents } from '@/server/domain/reserves';
 import { txLive } from '@/server/ledger';
 
 export type NetWorthComputation = {
   date: string;
-  cashAccountsCents: number;
+  cashAccountsCents: number; // saldo das contas + caixinhas
+  reservesCents: number; // parte de cashAccountsCents que está em caixinhas
   investmentsCents: number;
   openInvoicesCents: number;
   futureInstallmentsCents: number;
@@ -57,7 +59,9 @@ export async function computeNetWorth(
   const cashAccounts = accRows.filter((a) =>
     ['checking', 'savings', 'wallet', 'benefit'].includes(a.type),
   );
-  const cashAccountsCents = cashAccounts.reduce((sum, a) => sum + a.balanceCents, 0);
+  const reservesCents = cashAccounts.reduce((sum, a) => sum + sumReservesCents(a.reserves), 0);
+  const cashAccountsCents =
+    cashAccounts.reduce((sum, a) => sum + a.balanceCents, 0) + reservesCents;
 
   // 3. Investimentos: holdings ativas (isRedeemed = false) de contas incluídas
   const activeHoldings = await db
@@ -208,7 +212,7 @@ export async function computeNetWorth(
   for (const acc of cashAccounts) {
     const inst = institutionMap.get(acc.institutionId);
     if (inst) {
-      inst.assetsCents += acc.balanceCents;
+      inst.assetsCents += acc.balanceCents + sumReservesCents(acc.reserves);
     }
   }
 
@@ -264,6 +268,7 @@ export async function computeNetWorth(
   return {
     date: dateStr,
     cashAccountsCents,
+    reservesCents,
     investmentsCents,
     openInvoicesCents,
     futureInstallmentsCents,

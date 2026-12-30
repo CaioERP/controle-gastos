@@ -76,4 +76,15 @@ describe('queries / accounts', () => {
       vi.useRealTimers();
     }
   });
+
+  it('devolve as caixinhas da conta sem somá-las ao saldo', async () => {
+    const overview = await getAccountsOverview(db, { today: TODAY });
+    const mp = overview.find((o) => o.institution.slug === 'mercado-pago')!;
+    const checking = mp.accounts.find((a) => a.type === 'checking')!;
+    expect(checking.reserves.map((r) => [r.name, r.amountCents, r.cdiBps])).toEqual([
+      ['Viagem', 150000, 12000],
+      ['Presentes', 50000, null],
+    ]);
+    expect(mp.totals.balanceCents).toBe(checking.balanceCents);
+  });
 });

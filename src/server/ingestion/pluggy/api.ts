@@ -6,6 +6,19 @@ export type PluggyItem = {
   executionStatus?: string;
 };
 
+/** Caixinha/cofrinho dentro da conta; um `availableAmounts` por faixa de rendimento. */
+export type PluggyReservedBalance = {
+  name: string | null;
+  identification: string;
+  availableAmounts: Array<{
+    amount: number;
+    remuneration: {
+      indexer: string | null;
+      postFixedIndexerPercentage: number | null; // fração: 1.2 = 120% do indexador
+    } | null;
+  }>;
+};
+
 export type PluggyAccount = {
   id: string;
   itemId: string;
@@ -20,6 +33,10 @@ export type PluggyAccount = {
     availableCreditLimit?: number | null;
     balanceCloseDate?: string | null;
     balanceDueDate?: string | null;
+  } | null;
+  bankData?: {
+    hasReservedBalance?: boolean | null;
+    reservedBalances?: PluggyReservedBalance[] | null;
   } | null;
 };
 

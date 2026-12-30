@@ -191,4 +191,28 @@ describe('persist (A1-03)', () => {
     expect(txFinal!.description).toBe('Almoço de Domingo');
     expect(txFinal!.amountCents).toBe(-5200);
   });
+
+  it('upsertAccount grava as caixinhas e só as troca quando a fonte informa', async () => {
+    const reserve = { externalId: 'res-1', name: 'Viagem', amountCents: 100000, cdiBps: 12000 };
+    const raw: RawAccount = {
+      externalId: 'acc-ext-reserves',
+      institutionName: 'Mercado Pago',
+      type: 'checking',
+      name: 'Conta',
+      balanceCents: 0,
+      currency: 'BRL',
+      reserves: [reserve],
+      raw: {},
+    };
+    const accountId = await upsertAccount(db, connectionId, raw);
+    const stored = async () =>
+      (await db.select().from(accounts).where(eq(accounts.id, accountId)))[0]!.reserves;
+    expect(await stored()).toEqual([reserve]);
+
+    await upsertAccount(db, connectionId, { ...raw, reserves: undefined });
+    expect(await stored()).toEqual([reserve]);
+
+    await upsertAccount(db, connectionId, { ...raw, reserves: [] });
+    expect(await stored()).toEqual([]);
+  });
 });

@@ -56,4 +56,10 @@ describe('queries / net-worth (B3-02)', () => {
       expect(inst.color).toBeDefined();
     }
   });
+
+  it('as caixinhas entram na instituição e batem com o total em contas', async () => {
+    const { current, byInstitution } = await getNetWorthOverview(db, { today: TODAY });
+    expect(current.reservesCents).toBe(200000);
+    expect(byInstitution.reduce((sum, i) => sum + i.cashCents, 0)).toBe(current.cashAccountsCents);
+  });
 });

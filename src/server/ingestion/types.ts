@@ -1,4 +1,5 @@
 import type { Source, AccountType, PaymentMethod, TxStatus } from '../domain/enums';
+import type { AccountReserve } from '../domain/reserves';
 
 export type RawAccount = {
   externalId: string;
@@ -11,6 +12,7 @@ export type RawAccount = {
   availableLimitCents?: number | null;
   closingDay?: number | null;
   dueDay?: number | null;
+  reserves?: AccountReserve[]; // ausente = a fonte não informou (mantém as que já temos)
   raw: unknown;
 };
 

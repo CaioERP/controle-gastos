@@ -64,6 +64,7 @@ test.describe('Telas de contas e conexões', () => {
       await expect(page.getByRole('heading', { name: 'Contas', exact: true })).toBeVisible();
       await expect(page.getByText('Nubank').first()).toBeVisible();
       await expect(page.getByText('Itaú').first()).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Caixinhas' })).toContainText('120% do CDI');
 
       // 2. Abre menu da conta para renomear
       const moreBtn = optionsButton(page, ORIGINAL_NAME);

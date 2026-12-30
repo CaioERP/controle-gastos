@@ -103,6 +103,7 @@ export async function loadFixtures(db: Db, opts: FixtureOptions): Promise<void> 
         closingDay: a.closingDay,
         dueDay: a.dueDay,
         balanceCents: 0,
+        reserves: a.reserves,
       });
 
       // 4. Inserir cartões da conta

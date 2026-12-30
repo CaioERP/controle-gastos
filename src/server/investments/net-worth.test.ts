@@ -185,4 +185,19 @@ describe('net worth snapshots (A3-03)', () => {
     expect(snapshots[0]?.netWorthCents).toBe(2270000);
     expect(snapshots[0]?.date).toBe('2026-10-20');
   });
+
+  it('soma as caixinhas ao dinheiro em contas', async () => {
+    const { db, checking } = await setup();
+    await db
+      .update(accounts)
+      .set({ reserves: [{ externalId: 'res-1', name: 'Viagem', amountCents: 100000, cdiBps: null }] })
+      .where(eq(accounts.id, checking.id));
+
+    const nw = await computeNetWorth(db, '2026-10-20');
+
+    expect(nw.reservesCents).toBe(100000);
+    expect(nw.cashAccountsCents).toBe(600000);
+    expect(nw.netWorthCents).toBe(2370000);
+    expect(nw.breakdown.byInstitution[0]?.assetsCents).toBe(2600000);
+  });
 });

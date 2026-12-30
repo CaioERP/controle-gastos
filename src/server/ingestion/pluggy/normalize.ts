@@ -3,13 +3,14 @@ import { format } from 'date-fns';
 import { TZ } from '../../domain/dates';
 import type { AccountType } from '../../domain/enums';
 import { toCents } from '../../domain/money';
+import type { AccountReserve } from '../../domain/reserves';
 import { parseInstallment, stripInstallmentMarker } from '../installments';
 import { extractMerchantName } from '../merchant';
 import { decidePaymentMethod } from '../payment-method';
 import { occurredAtFromPluggy } from '../occurred-at';
 import { toDisplayCase } from '../strings';
 import type { NormalizedTransaction, RawAccount } from '../types';
-import type { PluggyAccount, PluggyTransaction } from './api';
+import type { PluggyAccount, PluggyReservedBalance, PluggyTransaction } from './api';
 import { logServerWarn } from '@/server/log';
 
 function toSaoPauloDateString(raw: string): string {
@@ -31,6 +32,30 @@ function extractCreditDay(raw: string | null | undefined): number | null {
     ? trimmed.slice(0, 10)
     : toSaoPauloDateString(trimmed);
   return parseInt(iso.slice(8, 10), 10);
+}
+
+function normalizeReserve(reserve: PluggyReservedBalance): AccountReserve {
+  // Só há uma taxa a mostrar quando todas as faixas rendem o mesmo
+  const rates = new Set(
+    reserve.availableAmounts.map(({ remuneration }) =>
+      remuneration?.indexer === 'CDI' && remuneration.postFixedIndexerPercentage != null
+        ? Math.round(remuneration.postFixedIndexerPercentage * 10000)
+        : null,
+    ),
+  );
+  const [rate = null] = rates;
+
+  return {
+    externalId: reserve.identification,
+    name: reserve.name?.trim() || 'Caixinha',
+    amountCents: reserve.availableAmounts.reduce((sum, a) => sum + toCents(a.amount), 0),
+    cdiBps: rates.size === 1 ? rate : null,
+  };
+}
+
+function normalizeReserves(bankData: PluggyAccount['bankData']): AccountReserve[] | undefined {
+  if (bankData?.reservedBalances) return bankData.reservedBalances.map(normalizeReserve);
+  return bankData?.hasReservedBalance === false ? [] : undefined;
 }
 
 /**
@@ -84,6 +109,7 @@ export function normalizePluggyAccount(
         : null,
     closingDay,
     dueDay,
+    reserves: normalizeReserves(acc.bankData),
     raw: acc,
   };
 }

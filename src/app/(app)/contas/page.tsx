@@ -3,10 +3,11 @@ import { ptBR } from 'date-fns/locale';
 import { getDb } from '@/server/db/client';
 import { formatDateBR } from '@/server/domain/dates';
 import { formatBRL } from '@/server/domain/money';
+import { sumReservesCents } from '@/server/domain/reserves';
 import { getAccountsOverview, type InstitutionWithAccounts } from '@/server/queries/accounts';
 import { AccountRow } from '@/components/accounts/account-row';
 import { CardAccountRow } from '@/components/accounts/card-account-row';
-import { Money } from '@/components/format/money';
+import { Money, Sensitive } from '@/components/format/money';
 import { PageHeader } from '@/components/layout/page-header';
 import { Section } from '@/components/layout/section';
 import { StatStrip, type StatItem } from '@/components/layout/stat-strip';
@@ -20,6 +21,7 @@ export default async function ContasPage() {
   const institutions = await getAccountsOverview(db, { includeHidden: true });
 
   let totalCashCents = 0;
+  let totalReservesCents = 0;
   let checkingCount = 0;
   let totalOpenInvoicesCents = 0;
   let nextDueDate: string | null = null;
@@ -79,6 +81,7 @@ export default async function ContasPage() {
         checkingAccounts.push(item);
         if (acc.includeInTotals) {
           totalCashCents += acc.balanceCents;
+          totalReservesCents += sumReservesCents(acc.reserves);
           checkingCount++;
         }
       }
@@ -89,7 +92,14 @@ export default async function ContasPage() {
     {
       label: 'Em contas',
       value: <Money cents={totalCashCents} />,
-      hint: `${checkingCount} conta${checkingCount !== 1 ? 's' : ''}`,
+      hint:
+        totalReservesCents > 0 ? (
+          <>
+            + <Sensitive>{formatBRL(totalReservesCents)}</Sensitive> em caixinhas
+          </>
+        ) : (
+          `${checkingCount} conta${checkingCount !== 1 ? 's' : ''}`
+        ),
     },
     {
       label: 'Faturas a pagar',

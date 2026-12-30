@@ -9,6 +9,7 @@ import {
 } from '@/server/db/schema';
 import type { AccountType, ConnectionStatus, InvoiceStatus } from '@/server/domain/enums';
 import { today } from '@/server/domain/dates';
+import type { AccountReserve } from '@/server/domain/reserves';
 
 export type InstitutionWithAccounts = {
   institution: { id: string; name: string; color: string; slug: string };
@@ -19,6 +20,7 @@ export type InstitutionWithAccounts = {
     displayName: string | null;
     type: AccountType;
     balanceCents: number;
+    reserves: AccountReserve[]; // caixinhas: fora de balanceCents e de totals
     balanceUpdatedAt: Date | null;
     isHidden: boolean;
     includeInTotals: boolean;
@@ -67,6 +69,7 @@ export async function getAccountsOverview(
         displayName: accounts.displayName,
         type: accounts.type,
         balanceCents: accounts.balanceCents,
+        reserves: accounts.reserves,
         balanceUpdatedAt: accounts.balanceUpdatedAt,
         isHidden: accounts.isHidden,
         includeInTotals: accounts.includeInTotals,
@@ -172,6 +175,7 @@ export async function getAccountsOverview(
         displayName: a.displayName,
         type: a.type,
         balanceCents: a.balanceCents,
+        reserves: a.reserves,
         balanceUpdatedAt: a.balanceUpdatedAt,
         isHidden: a.isHidden,
         includeInTotals: a.includeInTotals,

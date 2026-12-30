@@ -214,4 +214,55 @@ describe('pluggy normalizer', () => {
       expect(account.dueDay).toBe(10);
     }
   });
+
+  describe('caixinhas da conta', () => {
+    const cdi = (fraction: number) => ({ indexer: 'CDI', postFixedIndexerPercentage: fraction });
+    const reservesOf = (bankData: PluggyAccount['bankData']) =>
+      normalizePluggyAccount(
+        { id: 'acc-1', itemId: 'item-1', type: 'BANK', name: 'Conta', balance: 0, bankData },
+        'Banco Teste',
+      ).reserves;
+
+    it('converte valor e rendimento de cada caixinha, somando as faixas', () => {
+      expect(
+        reservesOf({
+          hasReservedBalance: true,
+          reservedBalances: [
+            {
+              name: 'Viagem',
+              identification: 'res-1',
+              availableAmounts: [
+                { amount: 1000.1, remuneration: cdi(1.199983) },
+                { amount: 0.2, remuneration: cdi(1.199983) },
+              ],
+            },
+            {
+              name: null,
+              identification: 'res-2',
+              availableAmounts: [
+                { amount: 10, remuneration: cdi(1.2) },
+                { amount: 20, remuneration: cdi(1) },
+              ],
+            },
+            {
+              name: 'Prefixada',
+              identification: 'res-3',
+              availableAmounts: [{ amount: 5, remuneration: null }],
+            },
+          ],
+        }),
+      ).toEqual([
+        { externalId: 'res-1', name: 'Viagem', amountCents: 100030, cdiBps: 12000 },
+        { externalId: 'res-2', name: 'Caixinha', amountCents: 3000, cdiBps: null },
+        { externalId: 'res-3', name: 'Prefixada', amountCents: 500, cdiBps: null },
+      ]);
+    });
+
+    it('distingue "sem caixinhas" de "a fonte não informou"', () => {
+      expect(reservesOf({ hasReservedBalance: false, reservedBalances: null })).toEqual([]);
+      expect(reservesOf({ hasReservedBalance: true, reservedBalances: [] })).toEqual([]);
+      expect(reservesOf({ hasReservedBalance: true, reservedBalances: null })).toBeUndefined();
+      expect(reservesOf(null)).toBeUndefined();
+    });
+  });
 });
