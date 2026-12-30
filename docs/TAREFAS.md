@@ -4,7 +4,7 @@
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
 > **Última atualização por:** Coordenador / Revisor (2026-12-29 — app instalado no PC no lugar da nuvem).
 >
-> **Prioridade atual:** Fase 5 (deploy). O app vai rodar no PC do usuário, com PostgreSQL e acesso por Tailscale (PR #107, em revisão; substitui o #106, fechado). Falta a H-06 do usuário para instalar. PR #105 (remoção de código sem uso) também aguarda revisão. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
+> **Prioridade atual:** Fase 5 (deploy). O app vai rodar no PC do usuário, com PostgreSQL e acesso por Tailscale (código na `main` pelo PR #107). Falta a H-06 do usuário para instalar. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md); como coordenar, em [`COORDENACAO.md`](./COORDENACAO.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
 
 **Legenda:** ⬜ livre · 🟡 em andamento (quem) · 🔴 bloqueada (motivo em Pendências) · ✅ concluída · ⏸️ fora do escopo por enquanto
 
@@ -222,13 +222,13 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 | B4-02 | Tela de assinaturas (`/assinaturas`) | B | P4-00, A4-01 | ✅ (#66, via #68) |
 | B4-03 | Tela de projeção (`/projecao`) | B | P4-00, A4-03 | ✅ (#67, via #68) |
 | B4-04 | Tela de perguntas / chat (`/perguntas`) | B | — | ⏸️ fora do escopo por enquanto (IA desligada); ver MELHORIAS |
-| P5-00 | Detalhar a Fase 5 — decidido: **app no PC do usuário + PostgreSQL + Tailscale** (usuário, 2026-12-29), no lugar de Vercel + Supabase + Cloudflare | forte | Fase 4 (ou antes, se o usuário quiser deploy cedo) | 🟡 Coordenador — PR #107 em revisão |
-| A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | 🟡 no PR #107 |
-| A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | 🟡 no PR #107 |
+| P5-00 | Detalhar a Fase 5 — decidido: **app no PC do usuário + PostgreSQL + Tailscale** (usuário, 2026-12-29), no lugar de Vercel + Supabase + Cloudflare | forte | Fase 4 (ou antes, se o usuário quiser deploy cedo) | ✅ PR #107 |
+| A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | 🟡 código na main (#107); instalação espera a H-06 |
+| A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | 🟡 código na main (#107); instalação espera a H-06 |
 | B5-01 | Endurecimento da autenticação e PWA | B | P5-00 | ✅ autenticação no PR #75 (2FA, limite de tentativas, cabeçalhos); o PWA passou para a B6-07 |
 | B5-02 | CI no GitHub Actions (check + e2e) | B | P5-00, H-06 | ⬜ |
-| A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | 🟡 script no PR #107; cópia real espera a H-06 |
-| A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | 🟡 no PR #107 |
+| A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | 🟡 script na main (#107); cópia real espera a H-06 |
+| A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | 🟡 código na main (#107); instalação espera a H-06 |
 
 ---
 
@@ -238,12 +238,12 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 
 | ID | Tarefa | Depende de | Status |
 |---|---|---|---|
-| M1-00 | Next.js 16.5.3 e `npm audit fix` | — | 🟡 PR #108 em revisão |
-| M1-01 | Módulo "lançamentos mudaram": compra manual entra na fatura; editar reavalia metas | — | 🟡 PR #110 em revisão |
-| M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | 🟡 PR #111 em revisão |
-| M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | 🟡 PR #114 em revisão |
-| M1-04 | Painel de gastos que busca os próprios dados | — | 🟡 PR #109 em revisão |
-| M1-05 | Peças comuns dos formulários | — | 🟡 PR #113 em revisão |
+| M1-00 | Next.js 16.5.3 e `npm audit fix` | — | ✅ PR #108 |
+| M1-01 | Módulo "lançamentos mudaram": compra manual entra na fatura; editar reavalia metas | — | ✅ PR #110 |
+| M1-02 | Módulo de avisos: fatura de 0 a 3 dias e falha de conexão | M1-01 | ✅ PR #111 |
+| M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ✅ PR #114 |
+| M1-04 | Painel de gastos que busca os próprios dados | — | ✅ PR #109 |
+| M1-05 | Peças comuns dos formulários | — | ✅ PR #113 |
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | 🟡 em andamento |
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ⬜ |
 | M2-03 | Transações no celular | M2-02 | ⬜ |
@@ -288,7 +288,7 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [Segurança #75 → Fase 5] 🟢 limite de tentativas de login fica em memória (basta num servidor só; na Vercel guardar as falhas no banco); segredo do webhook do Pluggy vai na query (conferir na doc oficial se o Pluggy aceita cabeçalho próprio); CSP sem `script-src` para não quebrar o widget do Pluggy (apertar depois de mapear os domínios); cookie `__Host-` em produção; webhook com `void triggerSync` precisa de `await`/fila em serverless — Coordenador, 2026-10-21
 - [Fase 6 — revisão #77–#88] 🟠 corrigidos nas branches antes do merge: troca de categoria nas últimas transações da aba Conta não salvava; metas fictícias com `<mês>-31` quebravam o `db:reset` em meses de 30 dias; variação do ritmo exibida como fração crua; links das roscas de Conta e Cartões sem o filtro de contas; card de push travado sem SW registrado. 🟢 restantes: cada rosca desenha as versões de desktop e celular (aviso do Recharts "width(0) and height(0)"); toggle "Este cartão | Todos" sem efeito nas parcelas da aba Cartões; rótulos do eixo Y do gráfico de saldo cortados; `getFreeToSpend` consultado duas vezes na aba Conta; `savePushSubscription` aceita endpoint não https; chave Push pode ser ligada com "No app" desligado (não envia); resultado de `unsubscribePush` não conferido — Coordenador, 2026-10-22
 - [Revisão F6.2 #90–#97, #91/#94/#96] 🟢 restantes: StatStrip com células translúcidas e célula vazia quando o número de itens é ímpar (B6-13); no celular a linha "+ ⋯" da página Transações ocupa uma linha só e a primeira transação fica em ~290 px, o alvo era ~260 (B6-14) — Coordenador, 2026-10-24
-- [Revisão F6.2 #98–#102] 🟢 restantes (`InstitutionSection` e `CrosstabMobile` são removidos no PR #105, em revisão): `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
+- [Revisão F6.2 #98–#102] 🟢 restantes (`InstitutionSection` e `CrosstabMobile` foram removidos no PR #105): `InstitutionSection` sem uso e aviso "configure o ciclo" virou só texto; espaço grande entre Contas e Cartões no celular (B6-16); `<aside>` vazio da variante escondida do "Precisa de você" ocupa um `space-y`; percentual dos KPIs divide por 1 quando o mês anterior é zero (B6-15); `CrosstabMobile` virou só um repasse (B6-17); rótulos em Title Case nas faixas de números e "Variação no Semestre" fixo (B6-18) — Coordenador, 2026-10-24
 - [Revisão F6.2 #104] 🟡 B6-21: o streaming do Início não acontece — os `<Suspense>` envolvem componentes que já recebem os dados prontos; para o herói aparecer antes, cada seção precisa virar Server Component assíncrono com a própria consulta. 🟢 o `opacity-60` dos filtros vale só para os chips — Coordenador, 2026-10-24
 - [P5-00] Cloudflare Workers para o app inteiro descartado: 3,98 MiB comprimido (limite grátis 3 MiB) e scrypt acima de 10 ms de CPU. Se um dia quiser voltar: trocar os ícones `next/og` por PNG fixo (~760 KiB) e gráficos só no navegador (~380 KiB) — Coordenador, 2026-11-19
 - [Segurança] 🟠 Next.js 16.4.2 tem avisos moderados no `npm audit`, corrigidos na 16.5.3; `es-toolkit` (alto) e `semver` (moderado) têm correção por `npm audit fix`. Fazer num PR próprio — Coordenador, 2026-12-29
