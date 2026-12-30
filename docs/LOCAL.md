@@ -12,11 +12,13 @@ O app fica sempre no ar em <http://localhost:4310>, sobe sozinho quando o PC lig
 ## Atualizar o app
 
 ```bash
-git switch main && git pull --ff-only && npm install
+git switch main && git pull --ff-only && npm ci
 npm run local:deploy
 ```
 
 O comando compila, faz backup, aplica as migrations, troca a versão e confere se ela abriu. Se não abrir em 60 s, volta sozinho para a versão anterior. **As migrations não voltam**: se a versão antiga não funcionar com o banco novo, restaure o backup feito logo antes. Não precisa de administrador.
+
+O deploy recusa código fora da `main` ou com alterações não commitadas, para o app com seus dados só receber o que passou por PR. Numa emergência: `npm run local:deploy -- --forcar`.
 
 ## Onde olhar quando algo der errado
 
@@ -57,7 +59,7 @@ Restaurar, com o app parado (encerre a tarefa "Controle de Gastos"). O comando p
 
 ## Instalar do zero (outro PC ou reinstalação)
 
-1. Instale Node 24, PostgreSQL 16 e Tailscale. Rode `npm install` nesta pasta e preencha as chaves da Pluggy no `.env.local`.
+1. Instale Node 24, PostgreSQL 16 e Tailscale. Rode `npm ci` nesta pasta e preencha as chaves da Pluggy no `.env.local`.
 2. Grave a senha do usuário `postgres` e a senha do app (12 caracteres ou mais) em dois arquivos temporários e rode `npm run local:setup -- <arquivo-postgres> <arquivo-app>`. Apague os arquivos.
 3. Dados: restaure um backup (acima), **ou** copie um PGlite com `DATABASE_URL=<do app.env> npx tsx scripts/local/copy-pglite.ts .data/pglite`, **ou** comece vazio: aplique `npm run db:migrate` e `npm run db:seed` com a mesma `DATABASE_URL`.
 4. `npm run local:deploy -- --no-wait`
