@@ -21,29 +21,29 @@ export function LimitsSummaryCards({
 }: LimitsSummaryCardsProps) {
   const items: StatItem[] = [
     {
-      label: 'Total Orçado no Mês',
+      label: 'Total orçado no mês',
       value: <Money cents={totalBudgetedCents} />,
       hint: `${limitsCount} ${limitsCount === 1 ? 'meta ativa' : 'metas ativas'}`,
       testId: 'kpi-total-orcado',
     },
     {
-      label: 'Total Gasto',
+      label: 'Total gasto',
       value: <Money cents={totalSpentCents} tone="flow" />,
-      hint: `${spentPercent}% do orçamento`,
+      hint: `${spentPercent}% do orçado`,
       tone: spentPercent >= 100 ? 'negative' : spentPercent >= 80 ? 'warning' : 'flow',
       testId: 'kpi-total-gasto',
     },
     {
-      label: 'Em Alerta (80–99%)',
+      label: 'Em alerta',
       value: warningCount,
-      hint: `${warningCount} ${warningCount === 1 ? 'meta próxima do teto' : 'metas próximas do teto'}`,
+      hint: `${warningCount} ${warningCount === 1 ? 'meta perto do teto' : 'metas perto do teto'}`,
       tone: warningCount > 0 ? 'warning' : 'default',
       testId: 'kpi-limites-alerta',
     },
     {
-      label: 'Estourados (≥ 100%)',
+      label: 'Estouradas',
       value: exceededCount,
-      hint: `${exceededCount} ${exceededCount === 1 ? 'meta ultrapassou o teto' : 'metas ultrapassaram o teto'}`,
+      hint: `${exceededCount} ${exceededCount === 1 ? 'meta passou do teto' : 'metas passaram do teto'}`,
       tone: exceededCount > 0 ? 'negative' : 'default',
       testId: 'kpi-limites-ultrapassados',
     },
