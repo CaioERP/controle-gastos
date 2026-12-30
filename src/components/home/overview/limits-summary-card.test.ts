@@ -14,12 +14,14 @@ describe('LimitsSummaryCard calculations', () => {
       budgetedCents: 500000,
       spentCents: 320000,
       spentPercent: 64,
+      worstStatus: 'exceeded',
       exceededCount: 2,
       considered: 4,
       critical: [],
     };
 
     expect(summary.considered).toBeGreaterThan(0);
+    expect(summary.worstStatus).toBe('exceeded');
     expect(summary.exceededCount).toBe(2);
     expect(summary.spentPercent).toBe(64);
   });

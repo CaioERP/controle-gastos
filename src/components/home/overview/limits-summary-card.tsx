@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { Money } from '@/components/format/money';
-import { limitStatus } from '@/server/queries/limits';
 import type { MonthlyLimitsSummary } from '@/server/home/limits-summary';
 import { cn } from '@/lib/utils';
 
@@ -34,13 +33,14 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
     );
   }
 
-  const status = limitStatus(summary.spentPercent);
+  const status = summary.worstStatus;
+  const overallClamped = Math.min(100, Math.max(0, summary.spentPercent));
   const progressBarColor =
     status === 'exceeded'
       ? 'bg-negative'
       : status === 'warning'
         ? 'bg-warning'
-        : 'bg-positive';
+        : 'bg-foreground/80';
 
   return (
     <Card className={className}>
@@ -59,16 +59,29 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
               <Money cents={summary.budgetedCents} className="text-muted-foreground" />
               <span className="text-muted-foreground"> ({summary.spentPercent}%)</span>
             </div>
-            {summary.exceededCount > 0 && (
+            {status === 'exceeded' && (
               <span className="text-xs font-semibold text-negative">
-                {summary.exceededCount} {summary.exceededCount === 1 ? 'estourada' : 'estouradas'}
+                {summary.exceededCount > 0
+                  ? `${summary.exceededCount} ${summary.exceededCount === 1 ? 'meta passou do limite' : 'metas passaram do limite'}`
+                  : 'Passou do limite'}
               </span>
             )}
+            {status === 'warning' && (
+              <span className="text-xs font-semibold text-warning">Em alerta</span>
+            )}
           </div>
-          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Metas do mês"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={overallClamped}
+            aria-valuetext={`${summary.spentPercent}%`}
+            className="h-2 w-full rounded-full bg-muted overflow-hidden"
+          >
             <div
               className={cn('h-full rounded-full transition-all', progressBarColor)}
-              style={{ width: `${Math.min(100, summary.spentPercent)}%` }}
+              style={{ width: `${overallClamped}%` }}
             />
           </div>
         </div>
@@ -76,36 +89,54 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
         {summary.critical.length > 0 && (
           <div className="space-y-2 pt-2 border-t border-border/50">
             {summary.critical.slice(0, 3).map((item) => {
-              const itemStatus = limitStatus(item.spentPercent);
+              const itemStatus = item.status;
+              const itemClamped = Math.min(100, Math.max(0, item.spentPercent));
               const itemColor =
                 itemStatus === 'exceeded'
                   ? 'bg-negative'
                   : itemStatus === 'warning'
                     ? 'bg-warning'
-                    : 'bg-positive';
+                    : 'bg-foreground/80';
+              const itemLabel = item.categoryName ?? item.name;
               return (
                 <Link
                   key={item.id}
                   href={item.actionUrl}
                   className="group block space-y-1 rounded-md p-1.5 -mx-1.5 hover:bg-muted/50 transition-colors"
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className="size-2 rounded-full shrink-0"
                         style={{ backgroundColor: item.categoryColor ?? '#6B7280' }}
                         aria-hidden
                       />
-                      <span className="truncate font-medium">{item.categoryName ?? item.name}</span>
+                      <span className="truncate font-medium">{itemLabel}</span>
                     </div>
-                    <div className="text-muted-foreground shrink-0 tabular-nums">
-                      <Money cents={item.spentCents} /> / <Money cents={item.amountCents} />
+                    <div className="flex items-center gap-1.5 text-muted-foreground shrink-0 tabular-nums">
+                      {itemStatus === 'exceeded' && (
+                        <span className="text-negative font-medium">passou ·</span>
+                      )}
+                      {itemStatus === 'warning' && (
+                        <span className="text-warning font-medium">alerta ·</span>
+                      )}
+                      <span>
+                        <Money cents={item.spentCents} /> / <Money cents={item.amountCents} />
+                      </span>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    role="progressbar"
+                    aria-label={itemLabel}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={itemClamped}
+                    aria-valuetext={`${item.spentPercent}%`}
+                    className="h-1.5 w-full rounded-full bg-muted overflow-hidden"
+                  >
                     <div
                       className={cn('h-full rounded-full transition-all', itemColor)}
-                      style={{ width: `${Math.min(100, item.spentPercent)}%` }}
+                      style={{ width: `${itemClamped}%` }}
                     />
                   </div>
                 </Link>
