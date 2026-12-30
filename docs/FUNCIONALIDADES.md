@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-11-28, com a main em `a1652bd` (Fases 0 a 6.2 mescladas; o código não mudou desde `0014e84`). 643 testes no `npm run check`. Em revisão: app instalado no PC (`docs/LOCAL.md`) e PR #105 (remoção de código sem uso).
+> **Atualizado em:** 2026-12-29 (melhorias de código M1 e de design M2-01 a M2-04).
 > **Quem atualiza:** o coordenador, a cada rodada mesclada. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
@@ -102,28 +102,28 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 ### Início — `/`
 - **O que faz:** três abas (`aba=conta|cartoes|geral`, padrão `conta`) e a faixa "Precisa de você" (revisão pendente, fatura vencendo, conexão com erro, meta acima de 90%, job com falha nas últimas 48 h). Abas e período ficam na mesma linha (`PeriodOnlyBar compact`).
 - **Aba Conta:**
-  - herói "Livre para gastar até DD/MM": saldo menos faturas e contas fixas até o fim do mês, com barra e o Popover "Ver a conta" item por item. Abaixo, o que vence nos 7 dias depois do fim do mês (`dueAfter`), sem descontar do valor livre;
+  - herói "Livre para gastar até DD/MM": saldo menos faturas e contas fixas até o fim do mês, com barra e o Popover "Ver a conta" item por item. Abaixo, quando `totalCents > 0`, o que vence nos 7 dias depois do fim do mês (`dueAfter`), sem descontar do valor livre (M2-02);
   - chips por instituição;
-  - saldo dos últimos 90 dias com previsão tracejada;
+  - saldo dos últimos 90 dias com previsão tracejada (`BalanceChart`, sem animação inicial);
   - fluxo do mês (entradas, saídas, sobra e a quebra das saídas);
   - últimas transações (`TransactionRow compact`);
   - rosca "Para onde foi o dinheiro" (`rosca=categoria|forma`).
   - No desktop, 2 colunas.
-- **Aba Cartões:** herói "Faturas a pagar", cartões em linha com barra de limite, parcelas futuras por cartão (`parcelas=<accountId>`) e rosca.
-- **Aba Visão geral:** `FilterBar` completa no desktop, faixa de 6 números (`StatStrip`), ritmo do mês, card de metas, rosca, barras com toggle, evolução, top 5 lojas e próximas faturas.
+- **Aba Cartões:** herói "Faturas a pagar" (mesmo total de `debtCents` usado em Contas), cartões em linha com barra de limite, parcelas futuras por cartão (`parcelas=<accountId>`, sem animação inicial) e rosca (M2-02).
+- **Aba Visão geral:** `FilterBar` completa no desktop, faixa de 6 números (`StatStrip`, com "Gastos" mostrando média diária via `dailyAverageExpenseCents` e "Faturas a pagar"), ritmo do mês (`PaceChart`, sem animação inicial), card de metas (`LimitsSummaryCard`, cor e texto seguindo `worstStatus` e itens por `item.status`; `getMonthlyLimitsSummary` avalia `worstStatus`, `exceededCount` e `critical` antes da deduplicação mãe/filha, M2-04), rosca, barras com toggle, evolução, top 5 lojas e próximas faturas.
 - **Dados:** `home/attention.ts`, `home/free-to-spend.ts`, `home/cash-accounts.ts`, `home/pace.ts`, `home/limits-summary.ts`, `queries/dashboard.ts` e `queries/breakdown.ts`.
 - **Componentes:** `components/home/**` e `components/charts/breakdown-donut.tsx` (fatias por `toDonutSlices`).
 - **e2e:** `dashboard.spec.ts` e `navigation.spec.ts`.
 
 ### Transações — `/transacoes`
 - **O que faz:**
-  - extrato unificado agrupado por dia, com "Total do dia";
-  - busca e filtros numa linha (no celular, chips + Sheet);
-  - resumo de saídas, entradas e sobra; "Carregar mais" (100 por página);
+  - extrato unificado agrupado por dia (`DayGroup` mostra data e total sem "Total do dia:" visível, mantido em `sr-only`, e estima `containIntrinsicSize` pelo nº de lançamentos);
+  - busca e filtros numa linha (no celular, busca e botão "Filtros" com 44 px; chips só aparecem com filtro ou período ativo, M2-03);
+  - resumo de saídas, entradas e sobra (`TransactionsSummary` oculta o contador de revisão no celular); "Carregar mais" (100 por página);
+  - linha inteira clicável via `::after` e descrição em até 2 linhas no celular; lançamento sem categoria no celular abre o seletor de categoria ao tocar na linha, com botão "Detalhes" de 44 px ao lado (M2-03);
   - detalhe em Sheet: editar categoria, descrição, natureza, forma, notas e etiquetas; dividir (split); ver as fontes;
   - recategorizar em linha (só esta, as parecidas ou criar regra);
-  - exportar CSV (`/transacoes/exportar`);
-  - lançamento manual;
+  - exportar CSV (`/transacoes/exportar`) e lançamento manual (no celular, botões de 44 × 44 px fixos no cabeçalho);
   - chip do estabelecimento quando há `estab`.
 - **Dados:** `queries/transactions.ts` (`listTransactions`, `countTransactions`, `getReviewCount`), `queries/summary.ts`, `queries/transaction-detail.ts`, `queries/export-csv.ts` e `queries/merchant-history.ts` (`getMerchantNames`).
 - **Escrita:** `transacoes/actions.ts` → `commands/transactions.ts` (`recategorize`, `updateTransaction`, `markReviewed`), `commands/split.ts` e `commands/manual.ts`.
@@ -138,7 +138,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 ### Análise — `/analise`
 - **O que faz:** seções por `secao=categorias|formas|lojas|evolucao|comparar` (padrão `categorias`).
-  - **Categorias:** lista com barra empilhada por forma de pagamento (`CategoryBreakdownList`), painel do total com variação e "O que mais mudou" (`TopChanges`); no desktop, a tabela categoria × forma (`CrosstabTable`). Esta tabela é um pedido explícito do usuário: não remover.
+  - **Categorias:** lista com barra empilhada por forma de pagamento (`CategoryBreakdownList`), painel do total com variação e "O que mais mudou" (`TopChanges`); no desktop, a tabela categoria × forma (`CrosstabTable`, mapa de calor com `var(--primary)`, M2-02). Esta tabela é um pedido explícito do usuário: não remover.
   - **Formas:** barras por forma e a matriz forma × categoria (`transposed`).
   - **Lojas:** ranking com "Mostrar mais".
   - **Evolução:** 12 meses, com `dim=category|paymentMethod|institution|account`.
@@ -159,9 +159,9 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 ### Contas e cartões — `/contas`
 - **O que faz:**
-  - faixa de 4 números (em contas, faturas a pagar, limite disponível, investido), que respeita `includeInTotals`;
-  - listas por tipo (Contas, Cartões, Investimentos; 2 colunas no desktop);
-  - cartão em linha com status da fatura e barra de limite;
+  - faixa de 4 números (em contas, "Faturas a pagar" usando `debtCents` como no Início, limite disponível, investido), que respeita `includeInTotals` (M2-02);
+  - listas por tipo (Contas, Cartões, Investimentos em caixa normal; 2 colunas no desktop);
+  - cartão em linha com status da fatura, ciclo sem repetir a instituição e barra de limite (M2-02);
   - menu ⋯ com renomear, incluir nos totais, ocultar, configurar ciclo (fechamento e vencimento) e ver transações;
   - seção "Ocultas";
   - criar conta manual.
@@ -177,8 +177,10 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 ### Limites e metas — `/limites`
 - **O que faz:**
   - metas por categoria, forma de pagamento e/ou conta, semanais, mensais ou anuais;
-  - progresso, status (ok, alerta a partir de 80%, estourado), ativar ou desativar;
-  - faixa de 4 números;
+  - lista em bloco único com divisórias (`LimitRow` no lugar de `LimitCard`), agrupada por período (grupo da meta mais crítica primeiro) e ordenada por criticidade; cada linha mostra nome, o que mede em texto discreto (categoria, forma e conta), estado em reais pelos centavos (`passou R$ X`, `no limite`, `restam R$ X`), barra com `role="progressbar"` (`aria-valuenow` até 100 e percentual real em `aria-valuetext`; cores `negative`, `warning` e neutro `bg-foreground/80`) e ritmo (`No ritmo atual, passa em N dia(s)`) (M2-04);
+  - linha inteira leva às transações via `::after` e menu `⋮` (`z-10`, 44 × 44 px no celular) mantém "Ver transações", Editar, Pausar/Reativar e Excluir;
+  - abas `Ativas (n)` e `Pausadas (n)` (volta para Ativas ao reativar/excluir a última pausada; pausadas sem barra colorida; estado vazio com atalho para Pausadas);
+  - faixa de 4 números (`LimitsSummaryCards`) em caixa normal mantendo os `data-testid`;
   - sugestões de orçamento pela média de 3 meses ("Aplicar").
 - **Dados:** `queries/limits.ts` (`getLimitsOverview(db, refDate, { withSuggestions })`), com o gasto calculado em lote por `limits/engine.ts` (`getSpentRows`) + `limits/spent.ts` (`spentForLimit`). Esse cálculo tem de bater com `getLimitSpent`, usado pelo motor de alertas: conta fora dos totais só entra na meta da própria conta. O teste fica em `spent.test.ts`.
 - **Escrita:** `commands/limits.ts` (`upsertSpendingLimit`, `setSpendingLimitActive`, `deleteSpendingLimit`).
@@ -286,6 +288,10 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 | Barra inferior | `components/layout/bottom-nav.tsx` | Início, Transações, **Contas no centro**, Análise e Mais (com Revisão, privacidade e tema). Respeita a área segura do iPhone |
 
 Maquetes aprovadas: `docs/design/fase-6-2/` (direção "livro-caixa calmo").
+
+### Tokens e ajustes visuais (M2-01)
+- `globals.css` define os tokens semânticos `--primary`, `--positive`, `--negative` e `--warning` e unifica os cantos (`--radius-sm/md/lg` = `0.5rem`). Gasto comum e azul informativo usam cores neutras; `bg-primary` fica reservado à ação principal e ao item ativo.
+- `components/charts/palette.ts` (`PAYMENT_METHOD_COLORS`) e `monthly-data.ts` usam escala monocromática derivada da cor da marca para formas de pagamento.
 
 ---
 
