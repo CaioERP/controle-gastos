@@ -5,6 +5,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync,
 import { cp } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { loadEnvFile } from 'node:process';
+import { deployBlocker } from './deploy-guard.mjs';
 import { ENV_FILE, HOME, PORT } from './home.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -55,11 +56,15 @@ async function isUp(release) {
 async function main() {
   if (!existsSync(ENV_FILE)) throw new Error(`${ENV_FILE} não existe. Rode antes: npm run local:setup (docs/LOCAL.md)`);
 
-  const dirty = git('status', '--porcelain') ? '-alterado' : '';
+  const branch = git('branch', '--show-current');
+  const dirty = git('status', '--porcelain') !== '';
+  const blocker = deployBlocker({ branch, dirty, force: process.argv.includes('--forcar') });
+  if (blocker) throw new Error(blocker);
+
   const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
-  const release = `${stamp}-${git('rev-parse', '--short', 'HEAD')}${dirty}`;
+  const release = `${stamp}-${git('rev-parse', '--short', 'HEAD')}${dirty ? '-alterado' : ''}`;
   const previous = existsSync(currentFile) ? readFileSync(currentFile, 'utf8').trim() : '';
-  console.log(`Publicando ${release} (branch ${git('branch', '--show-current')})`);
+  console.log(`Publicando ${release} (branch ${branch || 'nenhuma'})`);
 
   mkdirSync(join(HOME, 'releases'), { recursive: true });
   await build(release);

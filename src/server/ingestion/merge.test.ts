@@ -170,4 +170,83 @@ describe('mergeIncoming (A6-08 — R9 mesclagem única)', () => {
     expect(changed).toBe(false);
     expect(patch).toEqual({});
   });
+
+  it('replace: fonte sem parcela, cartão, estabelecimento e categoria não apaga os existentes', () => {
+    const existing = makeExisting({
+      installmentNumber: 2,
+      installmentTotal: 10,
+      cardId: 'card-1',
+      merchantId: 'merch-1',
+      providerCategoryId: 'prov-cat-1',
+    });
+    const incoming = makeIncoming({
+      installment: null,
+      cardId: null,
+      merchantId: null,
+      providerCategoryId: null,
+    });
+
+    const { patch, changed } = mergeIncoming(existing, incoming, 'replace');
+
+    expect(changed).toBe(false);
+    expect(patch).not.toHaveProperty('installmentNumber');
+    expect(patch).not.toHaveProperty('installmentTotal');
+    expect(patch).not.toHaveProperty('cardId');
+    expect(patch).not.toHaveProperty('merchantId');
+    expect(patch).not.toHaveProperty('providerCategoryId');
+  });
+
+  it('replace: compra parcelada continua credit_card_installment quando a fonte diz credit_card_single sem parcela', () => {
+    const existing = makeExisting({
+      paymentMethod: 'credit_card_installment',
+      installmentNumber: 2,
+      installmentTotal: 10,
+    });
+    const incoming = makeIncoming({
+      paymentMethod: 'credit_card_single',
+      installment: null,
+    });
+
+    const { patch } = mergeIncoming(existing, incoming, 'replace');
+
+    expect(patch).not.toHaveProperty('paymentMethod');
+  });
+
+  it('replace: cardId corrigido pelo usuário não muda', () => {
+    const existing = makeExisting({
+      cardId: 'card-user',
+      userEditedFields: ['cardId'],
+    });
+    const incoming = makeIncoming({
+      cardId: 'card-pluggy',
+    });
+
+    const { patch, changed } = mergeIncoming(existing, incoming, 'replace');
+
+    expect(changed).toBe(false);
+    expect(patch).not.toHaveProperty('cardId');
+  });
+
+  it('replace: fonte com parcela nova atualiza a parcela', () => {
+    const existing = makeExisting({
+      paymentMethod: 'credit_card_installment',
+      installmentNumber: 2,
+      installmentTotal: 10,
+    });
+    const incoming = makeIncoming({
+      paymentMethod: 'credit_card_installment',
+      installment: {
+        number: 3,
+        total: 10,
+        purchaseDate: null,
+        totalAmountCents: null,
+      },
+    });
+
+    const { patch, changed } = mergeIncoming(existing, incoming, 'replace');
+
+    expect(changed).toBe(true);
+    expect(patch.installmentNumber).toBe(3);
+    expect(patch.installmentTotal).toBeUndefined();
+  });
 });

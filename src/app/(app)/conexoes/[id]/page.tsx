@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { format, formatDistanceToNow, isValid } from 'date-fns';
+import { formatDistanceToNow, isValid } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { AlertTriangleIcon, CheckCircle2Icon, ClockIcon, RefreshCwIcon, XCircleIcon } from 'lucide-react';
 import { getDb } from '@/server/db/client';
@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { StatStrip } from '@/components/layout/stat-strip';
 import { DateBR } from '@/components/format/date-br';
 import { Money } from '@/components/format/money';
+import { formatDateTimeBR } from '@/components/format/time-br';
 import { ReconnectButton, SyncConnectionButton } from '@/components/connections/reconnect-button';
 import { SyncDailyChart } from '@/components/connections/sync-daily-chart';
 import { SyncHistory } from '@/components/connections/sync-history';
@@ -94,7 +95,7 @@ export default async function ConexaoDetalhePage({ params }: Props) {
 
   const syncExact =
     connection.lastSyncedAt && isValid(new Date(connection.lastSyncedAt))
-      ? format(new Date(connection.lastSyncedAt), 'dd/MM/yyyy HH:mm:ss', { locale: ptBR })
+      ? formatDateTimeBR(connection.lastSyncedAt, { seconds: true })
       : 'Nenhuma sincronização registrada';
 
   const stabilityLabel = (() => {
@@ -221,10 +222,7 @@ export default async function ConexaoDetalhePage({ params }: Props) {
         ) : (
           <div className="divide-y divide-border">
             {accounts.map((acc) => {
-              const updatedText =
-                acc.balanceUpdatedAt && isValid(new Date(acc.balanceUpdatedAt))
-                  ? format(new Date(acc.balanceUpdatedAt), 'dd/MM/yyyy HH:mm', { locale: ptBR })
-                  : '—';
+              const updatedText = formatDateTimeBR(acc.balanceUpdatedAt);
               return (
                 <div
                   key={acc.id}

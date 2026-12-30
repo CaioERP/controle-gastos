@@ -1,0 +1,1 @@
+ALTER TABLE "accounts" ADD COLUMN "user_edited_fields" text[] DEFAULT '{}'::text[] NOT NULL;

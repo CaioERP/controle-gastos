@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { format, isValid } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDateTimeBR } from '@/components/format/time-br';
 import { FORMAT_LABELS } from '@/components/imports/import-preview-card';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -36,9 +35,7 @@ export function ImportHistoryTable({ batches }: ImportHistoryTableProps) {
 
       <div className="divide-y divide-border">
         {batches.map((b) => {
-          const createdStr = isValid(new Date(b.createdAt))
-            ? format(new Date(b.createdAt), 'dd/MM/yyyy HH:mm', { locale: ptBR })
-            : '—';
+          const createdStr = formatDateTimeBR(b.createdAt);
 
           const formatLabel = FORMAT_LABELS[b.format] ?? b.format;
 

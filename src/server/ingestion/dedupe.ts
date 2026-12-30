@@ -1,7 +1,7 @@
 import { and, between, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { PreviewCandidate } from '@/server/commands/imports';
 import type { Db } from '@/server/db/client';
-import { cards, transactions, transactionSources } from '@/server/db/schema';
+import { transactions, transactionSources } from '@/server/db/schema';
 import { addDaysISO } from '@/server/domain/dates';
 import type { Source } from '@/server/domain/enums';
 import { normalizeForMatch } from './normalize/text';
@@ -276,36 +276,14 @@ export async function linkSourceToTransaction(
   const hadPluggy = currentSources.some((s) => s.source === 'pluggy' && incoming.source !== 'pluggy');
   const policy: MergePolicy = incoming.source === 'file' && hadPluggy ? 'fill-gaps' : 'replace';
 
-  let cardId: string | null | undefined = undefined;
-  if (incoming.cardLast4) {
-    if (policy === 'fill-gaps' && !existingTx.cardId) {
-      cardId = await upsertCard(db, existingTx.accountId, incoming.cardLast4);
-    } else if (policy === 'replace') {
-      cardId = await upsertCard(db, existingTx.accountId, incoming.cardLast4);
-    }
-  } else if (policy === 'replace') {
-    cardId = existingTx.cardId;
+  let cardId: string | undefined;
+  if (incoming.cardLast4 && (policy === 'replace' || !existingTx.cardId)) {
+    cardId = await upsertCard(db, existingTx.accountId, incoming.cardLast4);
   }
 
-  // Pluggy sobre arquivo sem parcela ou categoria do banco: mantém o que o arquivo trouxe, em vez de apagar
-  const installment =
-    incoming.installment ??
-    (existingTx.installmentNumber != null && existingTx.installmentTotal != null
-      ? {
-          number: existingTx.installmentNumber,
-          total: existingTx.installmentTotal,
-          purchaseDate: null,
-          totalAmountCents: null,
-        }
-      : null);
   const { patch, changed: updated } = mergeIncoming(
     existingTx,
-    {
-      ...incoming,
-      installment,
-      providerCategoryId: incoming.providerCategoryId ?? existingTx.providerCategoryId,
-      cardId,
-    },
+    { ...incoming, cardId },
     policy,
   );
 
@@ -313,6 +291,5 @@ export async function linkSourceToTransaction(
     await db.update(transactions).set(patch).where(eq(transactions.id, transactionId));
   }
 
-  void cards;
   return { updated };
 }

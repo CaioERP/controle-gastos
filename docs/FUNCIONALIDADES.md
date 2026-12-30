@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-12-29 (melhorias de código M1 e de design M2-01 a M2-04).
+> **Atualizado em:** 2026-12-30 (melhorias de código M1 e de design M2-01 a M2-04).
 > **Quem atualiza:** quem faz o merge. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
@@ -21,7 +21,7 @@ Leia junto com:
 | 2 | Importação OFX/CSV, deduplicação entre fontes, divisão de transação, lançamento manual, busca | ✅ (A2-02 PDF e A2-04 conferência de fatura em aberto) |
 | 3 | Investimentos, cotações, patrimônio | ✅ |
 | 4 | Limites e metas, alertas, notificações, assinaturas, projeção de caixa | ✅ (perguntas com IA fora do escopo) |
-| 5 | App instalado no PC: PostgreSQL, início com o Windows, backup diário e acesso por Tailscale ([`LOCAL.md`](./LOCAL.md)) | 🟡 em revisão. CI (B5-02) em aberto |
+| 5 | App instalado no PC: PostgreSQL, início com o Windows, backup diário e acesso por Tailscale ([`LOCAL.md`](./LOCAL.md)) | ✅ no ar desde 2026-12-29. CI (B5-02) no GitHub Actions |
 | 6 / 6.1 | Novo Início com abas, barra inferior, PWA, push, horário das transações | ✅ |
 | 6.2 | Refinamento visual do site inteiro + backend mais firme + estabelecimentos | ✅ |
 
@@ -250,11 +250,11 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 | Capacidade | Onde | Pontos que não podem quebrar |
 |---|---|---|
-| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro |
+| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro. A janela incremental recua até a pendente viva mais antiga (até 365 dias); datas de ciclo sem hora ou `T00:00:00Z` mantêm o dia civil, e `closingDay`/`dueDay` em `accounts.user_edited_fields` seguem R9 (M3-01) |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
-| Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Pluggy sobre arquivo mantém a parcela e a categoria da fonte que o arquivo trouxe |
+| Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Na política `replace`, fonte sem parcela, cartão, estabelecimento ou categoria do banco não apaga o existente e mantém `credit_card_installment` (M3-01) |
 | Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+categorização+limites; `edited`/`removed`/`cycle` faturas+limites; `recategorized` limites) |
-| Faturas e parcelas | `ingestion/invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; R6: o pagamento da fatura é `invoice_payment` e quita a fatura |
+| Faturas e parcelas | `ingestion/invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; `removeOrphanProjections` remove projetadas de grupos sem transação viva não projetada, e pendentes restauradas voltam sem grupo para recriar as futuras (M3-01). R6: o pagamento da fatura é `invoice_payment` e quita a fatura |
 | Natureza e transferências | `ingestion/classify-kind.ts` | R7: par de transferência em até 3 dias; caso ambíguo vai para revisão |
 | Horário da transação | `ingestion/occurred-at.ts` | Coluna `occurred_at`, que pode ser nula (A6-05) |
 | Categorização | `categorization/engine.ts`, `rules.ts`, `learned-rule.ts`, `apply-rule.ts`, `provider-map.ts` | Camadas: regra → memória do estabelecimento → categoria da fonte. Nunca toca em categoria do usuário. Idempotente |

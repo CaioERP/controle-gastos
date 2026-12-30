@@ -45,6 +45,35 @@ describe('additional command stubs', () => {
     expect(updated!.dueDay).toBe(12);
   });
 
+  it('updateAccount grava e limpa userEditedFields ao alterar closingDay/dueDay', async () => {
+    const { db, acc } = await setup();
+    await db
+      .update(accounts)
+      .set({ closingDay: 30, dueDay: 7 })
+      .where(eq(accounts.id, acc.id));
+
+    // Salvar o mesmo valor não marca nada
+    await updateAccount(db, { accountId: acc.id, patch: { dueDay: 7, closingDay: 30 } });
+    const [same] = await db.select().from(accounts).where(eq(accounts.id, acc.id));
+    expect(same!.userEditedFields).toEqual([]);
+
+    // Mudar dueDay de 7 para 15 grava só 'dueDay'
+    await updateAccount(db, { accountId: acc.id, patch: { dueDay: 15 } });
+    const [edited] = await db.select().from(accounts).where(eq(accounts.id, acc.id));
+    expect(edited!.userEditedFields).toEqual(['dueDay']);
+
+    // Mudar só displayName não altera userEditedFields
+    await updateAccount(db, { accountId: acc.id, patch: { displayName: 'Outro Nome' } });
+    const [renamed] = await db.select().from(accounts).where(eq(accounts.id, acc.id));
+    expect(renamed!.userEditedFields).toEqual(['dueDay']);
+
+    // Mudar dueDay para null tira 'dueDay' da lista
+    await updateAccount(db, { accountId: acc.id, patch: { dueDay: null } });
+    const [cleared] = await db.select().from(accounts).where(eq(accounts.id, acc.id));
+    expect(cleared!.dueDay).toBeNull();
+    expect(cleared!.userEditedFields).toEqual([]);
+  });
+
   it('upsertCategory e archiveCategory funcionam', async () => {
     const { db } = await setup();
     const created = await upsertCategory(db, {

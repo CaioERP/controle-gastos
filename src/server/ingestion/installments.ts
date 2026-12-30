@@ -256,6 +256,11 @@ export async function linkInstallments(
         updatedAt: new Date(),
       })
       .where(eq(transactions.id, tx.id));
+    // Partes de divisão seguem o grupo da mãe (a detecção de assinaturas ignora quem tem grupo)
+    await db
+      .update(transactions)
+      .set({ installmentGroupId: groupId })
+      .where(and(eq(transactions.parentTransactionId, tx.id), isNull(transactions.deletedAt)));
     linked++;
     affectedAccountIds.add(tx.accountId);
 
@@ -317,6 +322,68 @@ export async function linkInstallments(
   };
 }
 
+/**
+ * Soft delete de parcelas projetadas (e suas partes de divisão) cujo grupo de parcelamento
+ * não tem mais nenhuma transação viva além de projetadas.
+ */
+export async function removeOrphanProjections(db: Db, accountIds: string[]): Promise<number> {
+  if (accountIds.length === 0) return 0;
+
+  const projectedMothers = await db
+    .select({
+      id: transactions.id,
+      installmentGroupId: transactions.installmentGroupId,
+    })
+    .from(transactions)
+    .where(
+      and(
+        inArray(transactions.accountId, accountIds),
+        eq(transactions.status, 'projected'),
+        isNull(transactions.deletedAt),
+        isNull(transactions.parentTransactionId),
+        isNotNull(transactions.installmentGroupId),
+      ),
+    );
+
+  if (projectedMothers.length === 0) return 0;
+
+  const groupIds = [...new Set(projectedMothers.map((r) => r.installmentGroupId!))];
+  const activeGroupRows = await db
+    .selectDistinct({ installmentGroupId: transactions.installmentGroupId })
+    .from(transactions)
+    .where(
+      and(
+        inArray(transactions.installmentGroupId, groupIds),
+        isNull(transactions.deletedAt),
+        ne(transactions.status, 'projected'),
+      ),
+    );
+  const activeGroups = new Set(activeGroupRows.map((r) => r.installmentGroupId!));
+
+  const orphanMotherIds = projectedMothers
+    .filter((r) => !activeGroups.has(r.installmentGroupId!))
+    .map((r) => r.id);
+
+  if (orphanMotherIds.length === 0) return 0;
+
+  const deletedAt = new Date();
+  await db
+    .update(transactions)
+    .set({ deletedAt })
+    .where(inArray(transactions.id, orphanMotherIds));
+  await db
+    .update(transactions)
+    .set({ deletedAt })
+    .where(
+      and(
+        inArray(transactions.parentTransactionId, orphanMotherIds),
+        isNull(transactions.deletedAt),
+      ),
+    );
+
+  return orphanMotherIds.length;
+}
+
 export async function runInstallmentsPipelineStep(ctx: PipelineContext): Promise<void> {
   const todayStr = ctx.today ?? getToday();
   const res = await linkInstallments(ctx.db, ctx.transactionIds, todayStr);
@@ -326,6 +393,10 @@ export async function runInstallmentsPipelineStep(ctx: PipelineContext): Promise
   }
   if (res.projectedReplaced > 0) {
     ctx.stats.projectedReplaced = (ctx.stats.projectedReplaced ?? 0) + res.projectedReplaced;
+  }
+  const removed = await removeOrphanProjections(ctx.db, ctx.accountIds);
+  if (removed > 0) {
+    ctx.stats.projectedRemoved = (ctx.stats.projectedRemoved ?? 0) + removed;
   }
   await recalculateInvoices(ctx.db, ctx.accountIds, todayStr);
 }

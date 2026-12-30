@@ -4,7 +4,7 @@ import { createTestDb } from '../../../tests/helpers/db';
 import { recategorize } from '../commands';
 import { accounts, categories, invoices, institutions, transactions, transactionSources } from '../db/schema';
 import { seedBase } from '../db/seed';
-import { linkInstallments, parseInstallment } from './installments';
+import { linkInstallments, parseInstallment, removeOrphanProjections } from './installments';
 import { assignInvoices, recalculateInvoices } from './invoices';
 
 describe('installments ingestion parser', () => {
@@ -315,5 +315,146 @@ describe('linkInstallments (A1-04)', () => {
       .from(transactions)
       .where(and(eq(transactions.installmentNumber, 2), eq(transactions.status, 'projected')));
     expect(leftover).toHaveLength(0);
+  });
+});
+
+describe('removeOrphanProjections (M3-01)', () => {
+  async function setupCards() {
+    const db = await createTestDb();
+    await seedBase(db);
+    const [inst] = await db.select().from(institutions).limit(1);
+    const [card1] = await db
+      .insert(accounts)
+      .values({ institutionId: inst!.id, type: 'credit_card', name: 'Cartão 1', closingDay: 20, dueDay: 27 })
+      .returning();
+    const [card2] = await db
+      .insert(accounts)
+      .values({ institutionId: inst!.id, type: 'credit_card', name: 'Cartão 2', closingDay: 20, dueDay: 27 })
+      .returning();
+    return { db, card1: card1!, card2: card2! };
+  }
+
+  it('remove projetadas de grupo sem nenhuma transação viva não projetada e preserva grupos ativos e outras contas', async () => {
+    const { db, card1, card2 } = await setupCards();
+    const groupOrphan = crypto.randomUUID();
+    const groupActive = crypto.randomUUID();
+    const groupOtherAcc = crypto.randomUUID();
+
+    // Grupo órfão na card1: só projetadas (e uma parte de divisão de projetada)
+    const [projOrphan1, projOrphan2] = await db
+      .insert(transactions)
+      .values([
+        {
+          accountId: card1.id,
+          date: '2026-11-05',
+          amountCents: -10000,
+          descriptionRaw: 'LOJA ORFA 2/3',
+          description: 'Loja Orfa 2/3',
+          kind: 'expense',
+          paymentMethod: 'credit_card_installment',
+          status: 'projected',
+          installmentGroupId: groupOrphan,
+          installmentNumber: 2,
+          installmentTotal: 3,
+        },
+        {
+          accountId: card1.id,
+          date: '2026-12-05',
+          amountCents: -10000,
+          descriptionRaw: 'LOJA ORFA 3/3',
+          description: 'Loja Orfa 3/3',
+          kind: 'expense',
+          paymentMethod: 'credit_card_installment',
+          status: 'projected',
+          installmentGroupId: groupOrphan,
+          installmentNumber: 3,
+          installmentTotal: 3,
+        },
+      ])
+      .returning();
+
+    const [splitPart] = await db
+      .insert(transactions)
+      .values({
+        accountId: card1.id,
+        date: '2026-11-05',
+        amountCents: -5000,
+        descriptionRaw: 'LOJA ORFA 2/3 (parte)',
+        description: 'Loja Orfa 2/3 (parte)',
+        kind: 'expense',
+        paymentMethod: 'credit_card_installment',
+        status: 'projected',
+        installmentGroupId: groupOrphan,
+        installmentNumber: 2,
+        installmentTotal: 3,
+        parentTransactionId: projOrphan1!.id,
+      })
+      .returning();
+
+    // Grupo ativo na card1: uma lançada viva + uma projetada
+    const [postedActive, projActive] = await db
+      .insert(transactions)
+      .values([
+        {
+          accountId: card1.id,
+          date: '2026-10-05',
+          amountCents: -10000,
+          descriptionRaw: 'LOJA ATIVA 1/2',
+          description: 'Loja Ativa 1/2',
+          kind: 'expense',
+          paymentMethod: 'credit_card_installment',
+          status: 'posted',
+          installmentGroupId: groupActive,
+          installmentNumber: 1,
+          installmentTotal: 2,
+        },
+        {
+          accountId: card1.id,
+          date: '2026-11-05',
+          amountCents: -10000,
+          descriptionRaw: 'LOJA ATIVA 2/2',
+          description: 'Loja Ativa 2/2',
+          kind: 'expense',
+          paymentMethod: 'credit_card_installment',
+          status: 'projected',
+          installmentGroupId: groupActive,
+          installmentNumber: 2,
+          installmentTotal: 2,
+        },
+      ])
+      .returning();
+
+    // Grupo órfão na card2 (outra conta, não passada no filtro)
+    const [otherAccProj] = await db
+      .insert(transactions)
+      .values({
+        accountId: card2.id,
+        date: '2026-11-05',
+        amountCents: -10000,
+        descriptionRaw: 'OUTRA CONTA 2/2',
+        description: 'Outra Conta 2/2',
+        kind: 'expense',
+        paymentMethod: 'credit_card_installment',
+        status: 'projected',
+        installmentGroupId: groupOtherAcc,
+        installmentNumber: 2,
+        installmentTotal: 2,
+      })
+      .returning();
+
+    expect(await removeOrphanProjections(db, [])).toBe(0);
+
+    const removed = await removeOrphanProjections(db, [card1.id]);
+    expect(removed).toBe(2);
+
+    const byId = async (txId: string) =>
+      (await db.select().from(transactions).where(eq(transactions.id, txId)))[0]!;
+
+    expect((await byId(projOrphan1!.id)).deletedAt).not.toBeNull();
+    expect((await byId(projOrphan2!.id)).deletedAt).not.toBeNull();
+    expect((await byId(splitPart!.id)).deletedAt).not.toBeNull();
+    expect((await byId(postedActive!.id)).deletedAt).toBeNull();
+    expect((await byId(projActive!.id)).deletedAt).toBeNull();
+    expect((await byId(otherAccProj!.id)).deletedAt).toBeNull();
   });
 });

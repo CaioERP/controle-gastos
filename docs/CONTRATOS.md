@@ -205,6 +205,7 @@ O código Drizzle completo está na tarefa F0-03 (`docs/tarefas/fase-0.md`).
 | closing_day / due_day | smallint null | só cartão |
 | is_hidden | boolean | default false |
 | include_in_totals | boolean | default true |
+| user_edited_fields | text[] | R9; default `'{}'` (`'closingDay'`, `'dueDay'`) |
 
 ### `cards` — cartões físicos/virtuais de uma conta-cartão
 | Coluna | Tipo | Observação |
@@ -776,3 +777,4 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 | 2026-10-24 | Agente A | A6-09 | Comandos `setSpendingLimitActive` e `setRecurrenceStatus` para alternar status sem remontar upsert |
 | 2026-10-24 | Agente A | A6-10 | Utilitário `src/server/log.ts` com `logServerError`, `logServerWarn` e `redact` |
 | 2026-12-30 | Implementador | M3-03 | `upsertSpendingLimit` aceita `opts?: { today?: string }`, `updateTransaction` devolve `{ categoryCleared: boolean }`, e `toISODateBR(d)` adicionado em `domain/dates.ts` |
+| 2026-12-30 | Implementador | M3-01 | Coluna `accounts.user_edited_fields` (R9 para `closingDay` e `dueDay`) e migration 0008 (aditivo) |
