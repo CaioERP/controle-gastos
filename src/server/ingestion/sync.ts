@@ -1,6 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, min, ne } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import {
   accounts,
@@ -12,6 +12,7 @@ import {
   transactionSources,
 } from '@/server/db/schema';
 import { addDaysISO, today as getToday, TZ } from '@/server/domain/dates';
+import type { Source } from '@/server/domain/enums';
 import { logServerError } from '@/server/log';
 import { emitNotices } from '@/server/notifications/emit';
 import { syncErrorNotice } from '@/server/notifications/sync-error';
@@ -39,18 +40,42 @@ function sanitizeErrorMessage(err: unknown): string {
   );
 }
 
-async function accountHasTransactions(
+async function accountSyncWindow(
   db: Db,
   connectionId: string,
   accountExternalId: string,
-): Promise<boolean> {
-  const [row] = await db
+  provider: Source,
+): Promise<{ hasTransactions: boolean; oldestPending: string | null }> {
+  const [anyTx] = await db
     .select({ id: transactions.id })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .where(and(eq(accounts.connectionId, connectionId), eq(accounts.externalId, accountExternalId)))
     .limit(1);
-  return row !== undefined;
+
+  if (!anyTx) {
+    return { hasTransactions: false, oldestPending: null };
+  }
+
+  const [pendingRow] = await db
+    .select({ oldest: min(transactions.date) })
+    .from(transactions)
+    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+    .innerJoin(transactionSources, eq(transactionSources.transactionId, transactions.id))
+    .where(
+      and(
+        eq(accounts.connectionId, connectionId),
+        eq(accounts.externalId, accountExternalId),
+        eq(transactions.status, 'pending'),
+        isNull(transactions.deletedAt),
+        eq(transactionSources.source, provider),
+      ),
+    );
+
+  return {
+    hasTransactions: true,
+    oldestPending: pendingRow?.oldest ?? null,
+  };
 }
 
 /**
@@ -157,11 +182,20 @@ export async function syncConnection(
     const rawAccounts = await deps.adapter.listAccounts(connRef);
 
     for (const rawAccount of rawAccounts) {
-      // Conta nova (ou ainda sem lançamentos — o Pluggy pode estar coletando) busca o histórico
-      // completo; senão a janela incremental de 7 dias perderia o passado dela.
-      const since = (await accountHasTransactions(db, conn.id, rawAccount.externalId))
-        ? incrementalSince
-        : fullSince;
+      // Conta nova (ou ainda sem lançamentos) busca 365 dias; com histórico, recua até a pendente
+      // viva mais antiga (no máximo 365 dias) para ela ainda poder sumir quando virar lançada.
+      const { hasTransactions, oldestPending } = await accountSyncWindow(
+        db,
+        conn.id,
+        rawAccount.externalId,
+        deps.adapter.provider,
+      );
+      let since = fullSince;
+      if (hasTransactions) {
+        const candidate =
+          oldestPending && oldestPending < incrementalSince ? oldestPending : incrementalSince;
+        since = candidate < fullSince ? fullSince : candidate;
+      }
       const normalizedTxs = await deps.adapter.listTransactions(connRef, rawAccount, since);
 
       let rawInvoices: RawInvoice[] | undefined;

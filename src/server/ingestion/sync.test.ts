@@ -6,6 +6,7 @@ import { createTestDb } from '../../../tests/helpers/db';
 import { splitTransaction, updateTransaction } from '../commands';
 import { accounts, cards, connections, invoices, syncRuns, transactions, transactionSources } from '../db/schema';
 import { seedBase } from '../db/seed';
+import { addDaysISO } from '../domain/dates';
 import { runPipeline } from './pipeline';
 import { upsertAccount, upsertTransaction } from './persist';
 import { createPluggyAdapter } from './pluggy/adapter';
@@ -488,5 +489,93 @@ describe('syncConnection — regressões da revisão pós-merge', () => {
     expect(after!.cardId).toBe(before!.cardId);
     expect(after!.providerCategoryId).toBe('cat-banco-compras');
     expect(after!.paymentMethod).toBe('credit_card_installment');
+  });
+
+  it('pendente fora dos 7 dias que virou lançada com outro id não fica em dobro', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pend: PluggyTransaction = {
+      ...checkingTxs[1]!,
+      id: 'tx-pend-antiga',
+      date: '2026-10-01T12:00:00.000Z',
+      amount: -80,
+      status: 'PENDING',
+    };
+    await sync(db, connectionId, { accounts: [checkingAccount], transactions: [pend] }, '2026-10-01');
+    await db
+      .update(connections)
+      .set({ lastSyncedAt: new Date('2026-10-09T10:00:00Z') })
+      .where(eq(connections.id, connectionId));
+
+    const posted: PluggyTransaction = {
+      ...checkingTxs[1]!,
+      id: 'tx-lancada-nova',
+      date: '2026-10-09T12:00:00.000Z',
+      amount: -80,
+      status: 'POSTED',
+    };
+    await sync(db, connectionId, { accounts: [checkingAccount], transactions: [posted] }, '2026-10-09');
+
+    const live = await db.select().from(transactions).where(isNull(transactions.deletedAt));
+    expect(live).toHaveLength(1);
+    expect(live[0]!.status).toBe('posted');
+    expect((await byExternalId(db, 'tx-pend-antiga')).deletedAt).not.toBeNull();
+  });
+
+  it('pendente antiga que ainda existe no banco continua viva', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pend: PluggyTransaction = {
+      ...checkingTxs[1]!,
+      id: 'tx-pend-viva',
+      date: '2026-10-01T12:00:00.000Z',
+      amount: -80,
+      status: 'PENDING',
+    };
+    await sync(db, connectionId, { accounts: [checkingAccount], transactions: [pend] }, '2026-10-01');
+    await db
+      .update(connections)
+      .set({ lastSyncedAt: new Date('2026-10-09T10:00:00Z') })
+      .where(eq(connections.id, connectionId));
+
+    await sync(db, connectionId, { accounts: [checkingAccount], transactions: [pend] }, '2026-10-09');
+
+    expect((await byExternalId(db, 'tx-pend-viva')).deletedAt).toBeNull();
+  });
+
+  it('a busca não passa de 365 dias', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const veryOldPend: PluggyTransaction = {
+      ...checkingTxs[1]!,
+      id: 'tx-pend-400d',
+      date: '2025-09-01T12:00:00.000Z',
+      amount: -80,
+      status: 'PENDING',
+    };
+    await sync(db, connectionId, { accounts: [checkingAccount], transactions: [veryOldPend] }, '2025-09-01');
+    await db
+      .update(connections)
+      .set({ lastSyncedAt: new Date('2026-10-19T10:00:00Z') })
+      .where(eq(connections.id, connectionId));
+
+    let receivedSince: string | null = null;
+    const api = createFakePluggyApi({
+      items: [baseItem],
+      accounts: [checkingAccount],
+      transactions: [],
+    });
+    const baseAdapter = createPluggyAdapter(api);
+    const spyAdapter = {
+      ...baseAdapter,
+      async listTransactions(
+        conn: Parameters<typeof baseAdapter.listTransactions>[0],
+        account: Parameters<typeof baseAdapter.listTransactions>[1],
+        since: string,
+      ) {
+        receivedSince = since;
+        return baseAdapter.listTransactions(conn, account, since);
+      },
+    };
+
+    await syncConnection(db, connectionId, { adapter: spyAdapter, today: '2026-10-20' });
+    expect(receivedSince).toBe(addDaysISO('2026-10-20', -365));
   });
 });
