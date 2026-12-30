@@ -11,12 +11,13 @@ import {
   transactions,
 } from '../db/schema';
 import { seedBase } from '../db/seed';
+import { getSpentRows } from '../ledger';
 import {
   buildLimitActionUrl,
   evaluateLimitsEngine,
   getLimitPeriodRange,
-  getLimitSpent,
 } from './engine';
+import { spentForLimit } from './spent';
 
 describe('limits engine (A4-02)', () => {
   it('calcula períodos monthly, weekly e yearly no fuso SP', () => {
@@ -138,21 +139,15 @@ describe('limits engine (A4-02)', () => {
       categoryId: childCat!.id,
     });
 
+    const rows = await getSpentRows(db, { from: '2026-10-01', to: '2026-10-31' });
+
     // Gasto no limite da categoria filha: 150 - 30 = R$ 120,00 (12000 centavos)
-    const childSpent = await getLimitSpent(
-      db,
-      { categoryId: childCat!.id },
-      { from: '2026-10-01', to: '2026-10-31' },
-    );
+    const childSpent = spentForLimit({ categoryId: childCat!.id }, rows);
     expect(childSpent).toBe(12000);
 
     // Gasto no limite da categoria pai (deve herdar as filhas automaticamente):
     // 200 (pai) + 120 (filha líquida) = R$ 320,00 (32000 centavos)
-    const parentSpent = await getLimitSpent(
-      db,
-      { categoryId: parentCat!.id },
-      { from: '2026-10-01', to: '2026-10-31' },
-    );
+    const parentSpent = spentForLimit({ categoryId: parentCat!.id }, rows);
     expect(parentSpent).toBe(32000);
   });
 
