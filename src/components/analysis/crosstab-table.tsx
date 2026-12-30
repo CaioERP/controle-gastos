@@ -7,12 +7,12 @@ import { formatBRL } from '@/server/domain/money';
 import type { TxFilters } from '@/server/domain/filters';
 import type { Heatmap } from '@/server/queries/analysis';
 
-const HEAT_COLOR = '#F97316';
+const HEAT_COLOR = 'var(--primary)';
 
-/** Fundo da célula: laranja com opacidade proporcional ao valor (até 75%, para manter o texto legível). */
+/** Fundo da célula: cor da marca com opacidade proporcional ao valor (até 40%, para manter o texto legível). */
 function heatBackground(intensity: number): string | undefined {
   if (intensity <= 0) return undefined;
-  return `color-mix(in srgb, ${HEAT_COLOR} ${Math.round(8 + intensity * 67)}%, transparent)`;
+  return `color-mix(in srgb, ${HEAT_COLOR} ${Math.round(8 + intensity * 32)}%, transparent)`;
 }
 
 type CrosstabTableProps = {
