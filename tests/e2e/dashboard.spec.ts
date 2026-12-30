@@ -63,9 +63,9 @@ test.describe('Dashboard', () => {
     await expect(page).toHaveURL(/\/transacoes\?.*forma=/);
   });
 
-  test('aba Cartões mostra faturas abertas, cartões e parcelas futuras', async ({ page }) => {
+  test('aba Cartões mostra faturas a pagar, cartões e parcelas futuras', async ({ page }) => {
     await page.goto('/?aba=cartoes');
-    await expect(page.getByText('Faturas abertas')).toBeVisible();
+    await expect(page.getByText('Faturas a pagar')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Cartões de crédito' })).toBeVisible();
     await expect(page.getByText('Gastos no cartão')).toBeVisible();
   });

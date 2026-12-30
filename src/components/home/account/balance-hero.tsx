@@ -43,6 +43,23 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
         )}
       </div>
 
+      {freeToSpend.dueAfter && freeToSpend.dueAfter.totalCents > 0 && (
+        <p
+          className={cn(
+            'text-xs sm:text-sm',
+            freeToSpend.dueAfter.totalCents > freeToSpend.freeCents
+              ? 'text-warning'
+              : 'text-muted-foreground',
+          )}
+        >
+          <Money cents={freeToSpend.dueAfter.totalCents} /> vencem até{' '}
+          {format(parseISO(freeToSpend.dueAfter.untilDate), 'dd/MM')}
+          {freeToSpend.dueAfter.totalCents > freeToSpend.freeCents
+            ? ' e passam do que está livre'
+            : ''}
+        </p>
+      )}
+
       {/* Barra de 8-10px com saldo livre (bg-foreground/80) e compromissos (bg-warning) */}
       <div className="pt-2">
         <div className="h-2 sm:h-2.5 rounded-full bg-muted flex overflow-hidden w-full">
@@ -135,7 +152,7 @@ export function BalanceHero({ freeToSpend, institutions, className }: BalanceHer
 
             {freeToSpend.events.length > 0 && (
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-muted-foreground block">
                   Eventos previstos ({freeToSpend.events.length})
                 </span>
                 <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">

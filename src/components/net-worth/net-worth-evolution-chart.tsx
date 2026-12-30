@@ -98,7 +98,7 @@ export function NetWorthEvolutionChart({ series }: NetWorthEvolutionChartProps) 
           <div className="w-full">
             <ChartContainer data-sensitive-axis config={chartConfig} className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 12, right: 12, bottom: 0, left: -4 }}>
+                <ComposedChart data={chartData} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted/40" />
                   <XAxis
                     dataKey="label"
@@ -112,6 +112,7 @@ export function NetWorthEvolutionChart({ series }: NetWorthEvolutionChartProps) 
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
+                    width={72}
                     tickFormatter={(cents) => formatBRLCompact(cents)}
                   />
                   <ChartTooltip

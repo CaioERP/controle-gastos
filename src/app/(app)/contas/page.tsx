@@ -55,8 +55,7 @@ export default async function ContasPage() {
       if (acc.type === 'credit_card') {
         cardAccounts.push(item);
         if (acc.includeInTotals) {
-          const invTotal = Math.max(0, acc.credit?.openInvoice?.totalCents ?? 0);
-          totalOpenInvoicesCents += invTotal;
+          totalOpenInvoicesCents += acc.credit?.debtCents ?? 0;
           if (acc.credit?.openInvoice?.dueDate) {
             if (!nextDueDate || acc.credit.openInvoice.dueDate < nextDueDate) {
               nextDueDate = acc.credit.openInvoice.dueDate;
@@ -93,7 +92,7 @@ export default async function ContasPage() {
       hint: `${checkingCount} conta${checkingCount !== 1 ? 's' : ''}`,
     },
     {
-      label: 'Faturas abertas',
+      label: 'Faturas a pagar',
       value: <Money cents={totalOpenInvoicesCents} className="text-warning" />,
       hint: nextDueDate ? `próxima vence ${formatDateBR(nextDueDate).slice(0, 5)}` : 'nenhuma aberta',
     },
@@ -138,82 +137,74 @@ export default async function ContasPage() {
           <StatStrip items={statItems} />
 
           {/* Listas por tipo: desktop em 2 colunas, celular em 1 coluna (Contas, Cartões, Investimentos) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
             {/* Coluna 1 (desktop): Contas e Investimentos */}
-            <div className="space-y-8 order-1">
-              {checkingAccounts.length > 0 && (
-                <Section
-                  title={
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Contas
-                    </span>
-                  }
-                >
-                  <div className="divide-y divide-border/40">
-                    {checkingAccounts.map((acc) => (
-                      <AccountRow key={acc.id} account={acc} institution={acc.institution} />
-                    ))}
-                  </div>
-                </Section>
-              )}
-
-              {/* No desktop Investimentos fica na coluna da esquerda abaixo de Contas */}
-              {investmentAccounts.length > 0 && (
-                <div className="hidden lg:block">
-                  <Section
-                    title={
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Investimentos
-                      </span>
-                    }
-                  >
+            {(checkingAccounts.length > 0 || investmentAccounts.length > 0) && (
+              <div
+                className={
+                  checkingAccounts.length === 0
+                    ? 'hidden lg:block lg:space-y-8 order-1'
+                    : 'lg:space-y-8 order-1'
+                }
+              >
+                {checkingAccounts.length > 0 && (
+                  <Section title="Contas">
                     <div className="divide-y divide-border/40">
-                      {investmentAccounts.map((acc) => (
+                      {checkingAccounts.map((acc) => (
                         <AccountRow key={acc.id} account={acc} institution={acc.institution} />
                       ))}
                     </div>
                   </Section>
-                </div>
-              )}
-            </div>
+                )}
+
+                {/* No desktop Investimentos fica na coluna da esquerda abaixo de Contas */}
+                {investmentAccounts.length > 0 && (
+                  <div className="hidden lg:block">
+                    <Section title="Investimentos">
+                      <div className="divide-y divide-border/40">
+                        {investmentAccounts.map((acc) => (
+                          <AccountRow key={acc.id} account={acc} institution={acc.institution} />
+                        ))}
+                      </div>
+                    </Section>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Coluna 2 (desktop): Cartões */}
-            <div className="space-y-8 order-2">
-              {cardAccounts.length > 0 && (
-                <Section
-                  title={
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Cartões
-                    </span>
-                  }
-                >
-                  <div className="divide-y divide-border/40">
-                    {cardAccounts.map((acc) => (
-                      <CardAccountRow key={acc.id} account={acc} institution={acc.institution} />
-                    ))}
-                  </div>
-                </Section>
-              )}
-
-              {/* No celular Investimentos aparece na ordem Contas -> Cartões -> Investimentos */}
-              {investmentAccounts.length > 0 && (
-                <div className="lg:hidden">
-                  <Section
-                    title={
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Investimentos
-                      </span>
-                    }
-                  >
+            {(cardAccounts.length > 0 || investmentAccounts.length > 0) && (
+              <div
+                className={
+                  cardAccounts.length === 0
+                    ? 'space-y-6 order-2 lg:hidden'
+                    : 'space-y-6 order-2'
+                }
+              >
+                {cardAccounts.length > 0 && (
+                  <Section title="Cartões">
                     <div className="divide-y divide-border/40">
-                      {investmentAccounts.map((acc) => (
-                        <AccountRow key={acc.id} account={acc} institution={acc.institution} />
+                      {cardAccounts.map((acc) => (
+                        <CardAccountRow key={acc.id} account={acc} institution={acc.institution} />
                       ))}
                     </div>
                   </Section>
-                </div>
-              )}
-            </div>
+                )}
+
+                {/* No celular Investimentos aparece na ordem Contas -> Cartões -> Investimentos */}
+                {investmentAccounts.length > 0 && (
+                  <div className="lg:hidden">
+                    <Section title="Investimentos">
+                      <div className="divide-y divide-border/40">
+                        {investmentAccounts.map((acc) => (
+                          <AccountRow key={acc.id} account={acc} institution={acc.institution} />
+                        ))}
+                      </div>
+                    </Section>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Contas ocultas */}

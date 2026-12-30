@@ -9,7 +9,7 @@ import { getDashboardKpis } from '@/server/queries/dashboard';
 import { getMonthlySeries } from '@/server/queries/monthly';
 import { previousPeriodLabel } from '@/server/queries/period-label';
 import { trailingMonthsRange } from '@/server/queries/stats';
-import { getSpendingPace } from '@/server/home/pace';
+import { dailyAverageExpenseCents, getSpendingPace } from '@/server/home/pace';
 import { getMonthlyLimitsSummary } from '@/server/home/limits-summary';
 import { parseFilters, withFilters } from '@/server/queries/url-filters';
 import { FilterBar } from '@/components/filters';
@@ -63,6 +63,7 @@ export async function OverviewTab({ searchParams }: OverviewTabProps) {
   ]);
 
   const prevLabel = previousPeriodLabel(filters);
+  const avgDailyCents = dailyAverageExpenseCents(kpis.expenseCents, filters.from, filters.to);
 
   return (
     <div className="grid grid-cols-1 gap-4 md:gap-6">
@@ -79,13 +80,11 @@ export async function OverviewTab({ searchParams }: OverviewTabProps) {
               label: 'Gastos',
               value: <Money cents={kpis.expenseCents} />,
               hint:
-                kpis.previousExpenseCents !== null
-                  ? `${kpis.expenseCents > kpis.previousExpenseCents ? '+' : ''}${Math.round(
-                      ((kpis.expenseCents - kpis.previousExpenseCents) /
-                        (kpis.previousExpenseCents || 1)) *
-                        100,
-                    )}% vs ${prevLabel}`
-                  : undefined,
+                avgDailyCents !== null ? (
+                  <>
+                    <Money cents={avgDailyCents} className="font-normal" /> por dia
+                  </>
+                ) : undefined,
               tone: 'flow',
               testId: 'kpi-gastos',
             },
@@ -117,7 +116,7 @@ export async function OverviewTab({ searchParams }: OverviewTabProps) {
               testId: 'kpi-saldo-em-contas',
             },
             {
-              label: 'Faturas abertas',
+              label: 'Faturas a pagar',
               value: <Money cents={kpis.openInvoicesCents} />,
               hint: `${kpis.cardCount} ${kpis.cardCount === 1 ? 'cartão' : 'cartões'} · situação atual`,
               tone: 'warning',

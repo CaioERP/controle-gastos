@@ -1,3 +1,4 @@
+import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { transactions } from '@/server/db/schema';
@@ -6,6 +7,23 @@ import type { TxFilters } from '@/server/domain/filters';
 import { effectiveDate, joinLedger, spendValue } from '@/server/ledger';
 import { buildTxWhere } from '@/server/queries/base';
 import { percentChange } from '@/server/queries/stats';
+
+/**
+ * Média diária de gastos (em centavos inteiros) considerando os dias já passados do período.
+ * Retorna null se o período for futuro ou tiver zero dias passados.
+ */
+export function dailyAverageExpenseCents(
+  expenseCents: number,
+  from: string,
+  to: string,
+  todayStr: string = getToday(),
+): number | null {
+  if (from > todayStr || to < from) return null;
+  const effectiveEnd = to < todayStr ? to : todayStr;
+  const elapsedDays = differenceInCalendarDays(parseISO(effectiveEnd), parseISO(from)) + 1;
+  if (elapsedDays <= 0) return null;
+  return Math.round(expenseCents / elapsedDays);
+}
 
 export type PacePoint = {
   day: number; // 1..31

@@ -173,6 +173,7 @@ export function BalanceChart({ history, className }: BalanceChartProps) {
             type="monotone"
             dataKey="real"
             name="Saldo"
+            isAnimationActive={false}
             stroke="var(--primary)"
             strokeWidth={2.5}
             dot={(props: DotProps) => {
@@ -196,6 +197,7 @@ export function BalanceChart({ history, className }: BalanceChartProps) {
             type="monotone"
             dataKey="previsto"
             name="Previsão"
+            isAnimationActive={false}
             stroke="var(--muted-foreground)"
             strokeDasharray="4 4"
             strokeWidth={2}

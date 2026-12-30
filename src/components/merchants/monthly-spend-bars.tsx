@@ -49,7 +49,7 @@ export function MonthlySpendBars({ monthly, currentMonth, className }: MonthlySp
   return (
     <div className={cn('w-full', className)} data-sensitive-axis>
       <ChartContainer config={chartConfig} className="h-48 sm:h-56 w-full">
-        <BarChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+        <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border/40" />
           <XAxis
             dataKey="label"
@@ -62,6 +62,7 @@ export function MonthlySpendBars({ monthly, currentMonth, className }: MonthlySp
           <YAxis
             tickLine={false}
             axisLine={false}
+            width={72}
             tickFormatter={formatBRLCompact}
             fontSize={11}
             className="text-muted-foreground"
@@ -83,7 +84,7 @@ export function MonthlySpendBars({ monthly, currentMonth, className }: MonthlySp
               );
             }}
           />
-          <Bar dataKey="totalCents" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="totalCents" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
