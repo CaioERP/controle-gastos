@@ -145,6 +145,51 @@ describe('pluggy normalizer', () => {
     expect(norm.invoiceExternalId).toBe('bill-99');
   });
 
+  it('tira o número da parcela colado no nome (cartão Itaú), inclusive do estabelecimento', () => {
+    const card = normalizePluggyAccount(
+      { id: 'acc-crd', itemId: 'item-1', type: 'CREDIT', name: 'Cartão', balance: 500 },
+      'Itaú'
+    );
+    const norm = normalizePluggyTransaction(
+      {
+        id: 'tx-colada',
+        accountId: 'acc-crd',
+        date: '2026-10-15T15:00:00.000Z',
+        description: 'LOJAFICTI02/08',
+        amount: 200.0,
+        type: 'DEBIT',
+        status: 'POSTED',
+        creditCardMetadata: { installmentNumber: 2, totalInstallments: 8 },
+      },
+      card
+    );
+    expect(norm.description).toBe('Lojaficti 2/8');
+    expect(norm.merchantName).toBe('Lojaficti');
+    expect(norm.descriptionRaw).toBe('LOJAFICTI02/08');
+  });
+
+  it('data no nome de compra no débito não é parcela', () => {
+    const checking = normalizePluggyAccount(
+      { id: 'acc-cc', itemId: 'item-1', type: 'BANK', name: 'Conta', balance: 500 },
+      'Itaú'
+    );
+    const norm = normalizePluggyTransaction(
+      {
+        id: 'tx-debito',
+        accountId: 'acc-cc',
+        date: '2026-07-02T15:00:00.000Z',
+        description: 'PADARIA FICT 02/07',
+        amount: 20.0,
+        type: 'DEBIT',
+        status: 'POSTED',
+      },
+      checking
+    );
+    expect(norm.installment).toBeNull();
+    expect(norm.description).toBe('Padaria Fict 02/07');
+    expect(norm.paymentMethod).toBe('other');
+  });
+
   it('extrai closingDay e dueDay sem deslocar meia-noite UTC para o dia anterior', () => {
     for (const [closeDate, dueDate] of [
       ['2026-10-10T00:00:00.000Z', '2026-10-10T00:00:00.000Z'],

@@ -5,11 +5,65 @@ export type ProviderCategorySeed = {
   categorySlug: string | null;
 };
 
+const entry = (
+  providerCategoryId: string,
+  providerCategoryName: string,
+  categorySlug: string,
+): ProviderCategorySeed => ({ providerCategoryId, providerCategoryName, categorySlug });
+
 /**
- * Mapa das categorias da Pluggy para as nossas. PENDENTE: preencher na F0-07 com os
- * `categoryId`/`category` realmente vistos nos dumps, usando `suggestCategorySlug` como ponto de partida.
+ * Mapa das categorias da Pluggy para as nossas, com `categoryId`/`category` vistos em contas reais.
+ * Ficam de fora, de propósito:
+ * - genéricas ou enganosas: Shopping (08000000), Services (07000000), Bookstore (08060000, usada para a Amazon),
+ *   Automotive (19050000), Insurance (20000000) e Other (99999999);
+ * - as de natureza (investimentos 03000000, transferências 04xxxxxx e 05xxxxxx), tratadas em `classify-kind.ts`.
+ *
+ * Bancos já criados recebem entradas novas por migration (a primeira carga é a `0009_pluggy_category_map`).
  */
-export const PLUGGY_CATEGORY_SEED: ProviderCategorySeed[] = [];
+export const PLUGGY_CATEGORY_SEED: ProviderCategorySeed[] = [
+  entry('01010000', 'Salary', 'salario'),
+  entry('02010000', 'Late payment and overdraft costs', 'impostos-taxas'),
+  entry('02020000', 'Interests charged', 'impostos-taxas'),
+  entry('03060000', 'Proceeds interests and dividends', 'rendimentos'),
+  entry('07010000', 'Telecommunications', 'moradia-internet-telefone'),
+  entry('07010001', 'Internet', 'moradia-internet-telefone'),
+  entry('07020000', 'Education', 'educacao'),
+  entry('07020003', 'School', 'educacao-cursos'),
+  entry('07030000', 'Wellness and fitness', 'saude-academia'),
+  entry('07030001', 'Gyms and fitness centers', 'saude-academia'),
+  entry('07030002', 'Sports practice', 'saude-academia'),
+  entry('07030003', 'Wellness', 'cuidados-pessoais'),
+  entry('07040003', 'Cinema, theater and concerts', 'lazer-eventos'),
+  entry('08010000', 'Online shopping', 'compras'),
+  entry('08020000', 'Electronics', 'compras-eletronicos'),
+  entry('08040000', 'Clothing', 'compras-vestuario'),
+  entry('08080000', 'Office supplies', 'compras'),
+  entry('09000000', 'Digital services', 'assinaturas'),
+  entry('10000000', 'Groceries', 'alimentacao-mercado'),
+  entry('11000000', 'Food and drinks', 'alimentacao'),
+  entry('11010000', 'Eating out', 'alimentacao-restaurante'),
+  entry('11020000', 'Food delivery', 'alimentacao-delivery'),
+  entry('15000000', 'Taxes', 'impostos-taxas'),
+  entry('15010000', 'Income taxes', 'impostos-taxas'),
+  entry('15030000', 'Tax on financial operations', 'impostos-taxas'),
+  entry('16000000', 'Bank fees', 'impostos-taxas'),
+  entry('16030000', 'Credit card fees', 'impostos-taxas'),
+  entry('17000000', 'Housing', 'moradia'),
+  entry('17020000', 'Utilities', 'moradia'),
+  entry('17020002', 'Electricity', 'moradia-energia'),
+  entry('17020003', 'Gas', 'moradia'),
+  entry('17030000', 'Houseware', 'compras-casa'),
+  entry('18000000', 'Healthcare', 'saude'),
+  entry('18010000', 'Dentist', 'saude-consultas'),
+  entry('18020000', 'Pharmacy', 'saude-farmacia'),
+  entry('19010000', 'Taxi and ride-hailing', 'transporte-app'),
+  entry('19050001', 'Gas stations', 'transporte-combustivel'),
+  entry('19050002', 'Parking', 'transporte-estacionamento-pedagio'),
+  entry('19050003', 'Tolls and in vehicle payment', 'transporte-estacionamento-pedagio'),
+  entry('19050004', 'Vehicle ownership taxes and fees', 'transporte-manutencao'),
+  entry('19050005', 'Vehicle maintenance', 'transporte-manutencao'),
+  entry('21000000', 'Leisure', 'lazer'),
+];
 
 /** Equivalência por nome (inglês, como a Pluggy devolve). A ordem importa: regras mais específicas primeiro. */
 const NAME_RULES: Array<[RegExp, string | null]> = [

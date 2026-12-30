@@ -67,6 +67,41 @@ describe('classifySingleKind — tabela de casos puros (A1-05)', () => {
       expected: 'refund',
     },
     {
+      label: 'pagamento da fatura por débito automático, no lado do cartão',
+      accountType: 'credit_card',
+      amountCents: 98765,
+      description: 'PAGAMENTO DEBITO AUTOMATICO',
+      expected: 'invoice_payment',
+    },
+    {
+      label: 'pagamento da fatura com saldo da conta, no lado do cartão',
+      accountType: 'credit_card',
+      amountCents: 43210,
+      description: 'PAGAMENTO COM SALDO',
+      expected: 'invoice_payment',
+    },
+    {
+      label: 'dinheiro reservado (movimento interno da conta)',
+      accountType: 'checking',
+      amountCents: -30000,
+      description: 'Dinheiro reservado Viagem',
+      expected: 'transfer',
+    },
+    {
+      label: 'dinheiro retirado da reserva',
+      accountType: 'checking',
+      amountCents: 30000,
+      description: 'Dinheiro retirado Viagem',
+      expected: 'transfer',
+    },
+    {
+      label: 'dinheiro reservado em cofrinho continua investimento',
+      accountType: 'checking',
+      amountCents: -30000,
+      description: 'Dinheiro reservado Cofrinho Praia',
+      expected: 'investment',
+    },
+    {
       label: 'despesa padrão',
       accountType: 'checking',
       amountCents: -3500,
@@ -335,6 +370,75 @@ describe('classifyKinds no banco (A1-05)', () => {
     expect(d!.needsReview).toBe(true);
     expect(c1!.needsReview).toBe(true);
     expect(c2!.needsReview).toBe(true);
+  });
+
+  it('reserva vira transferência sem par: sai da revisão e não casa com Pix de mesmo valor em outra conta', async () => {
+    const { db, accItau, accNu } = await setupAccounts();
+    const base = { date: '2026-10-12', paymentMethod: 'other' as const, needsReview: true };
+    const [reserve, pix] = await db
+      .insert(transactions)
+      .values([
+        {
+          ...base,
+          accountId: accItau.id,
+          amountCents: -20000,
+          descriptionRaw: 'Dinheiro reservado Viagem',
+          description: 'Dinheiro Reservado Viagem',
+          kind: 'expense',
+        },
+        {
+          ...base,
+          accountId: accNu.id,
+          amountCents: 20000,
+          descriptionRaw: 'Transferência recebida de Fulano',
+          description: 'Transferência Recebida De Fulano',
+          kind: 'income',
+          paymentMethod: 'pix',
+        },
+      ])
+      .returning();
+
+    const res = await classifyKinds(db, [reserve!.id, pix!.id], '2026-10-15');
+    expect(res.transferPairs).toBe(0);
+
+    const [r] = await db.select().from(transactions).where(eq(transactions.id, reserve!.id));
+    expect(r).toMatchObject({ kind: 'transfer', transferGroupId: null, needsReview: false });
+    const [p] = await db.select().from(transactions).where(eq(transactions.id, pix!.id));
+    expect(p!.kind).toBe('income');
+  });
+
+  it('reserva com valor e data de uma fatura fechada não quita a fatura (R2)', async () => {
+    const { db, accItau, cardNu } = await setupAccounts();
+    const [inv] = await db
+      .insert(invoices)
+      .values({
+        accountId: cardNu.id,
+        referenceMonth: '2026-10-01',
+        closingDate: '2026-10-10',
+        dueDate: '2026-10-17',
+        totalCents: 100000,
+        status: 'closed',
+      })
+      .returning();
+    const [reserve] = await db
+      .insert(transactions)
+      .values({
+        accountId: accItau.id,
+        date: '2026-10-15',
+        amountCents: -100000,
+        descriptionRaw: 'Dinheiro reservado Fatura',
+        description: 'Dinheiro Reservado Fatura',
+        kind: 'expense',
+        paymentMethod: 'other',
+      })
+      .returning();
+
+    await classifyKinds(db, [reserve!.id], '2026-10-16');
+
+    const [r] = await db.select().from(transactions).where(eq(transactions.id, reserve!.id));
+    expect(r!.kind).toBe('transfer');
+    const [i] = await db.select().from(invoices).where(eq(invoices.id, inv!.id));
+    expect(i!.paidAt).toBeNull();
   });
 
   it('R9: kind editado pelo usuário não muda', async () => {
