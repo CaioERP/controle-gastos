@@ -9,6 +9,7 @@ import {
   formatDayHeader,
   groupByDay,
   isAutoSuggestion,
+  manualAmountCents,
   suggestionLabel,
 } from './tx-utils';
 
@@ -136,5 +137,19 @@ describe('tx-utils', () => {
     expect(categoryGroupsFor(tree, 'income').map((g) => g.parent.id)).toEqual(['salary']);
     expect(findCategory(tree, 'delivery')?.parentName).toBe('Alimentação');
     expect(findCategory(tree, 'nope')).toBeNull();
+  });
+});
+
+describe('manualAmountCents', () => {
+  it('despesa sai, receita e estorno entram, qualquer que fosse o sinal', () => {
+    expect(manualAmountCents('expense', 5000, 5000)).toBe(-5000);
+    expect(manualAmountCents('income', 5000, -5000)).toBe(5000);
+    expect(manualAmountCents('refund', 5000, -5000)).toBe(5000);
+  });
+
+  it('transferência e investimento mantêm o sentido do lançamento', () => {
+    expect(manualAmountCents('transfer', 5000, -5000)).toBe(-5000);
+    expect(manualAmountCents('transfer', 7000, 5000)).toBe(7000);
+    expect(manualAmountCents('investment', 7000, -5000)).toBe(-7000);
   });
 });

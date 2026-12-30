@@ -1,6 +1,5 @@
-// Freio contra adivinhação de senha. Vive na memória do processo: basta para um servidor só
-// (local, Railway). Em hospedagem com várias instâncias (Vercel), cada uma tem o seu contador;
-// o limite global ainda segura, mas o ideal lá é guardar as falhas no banco (ver Fase 5).
+// Freio contra adivinhação de senha. Vive na memória do processo: basta porque o app roda
+// em um único servidor no PC do usuário.
 
 export interface LoginLimiterOptions {
   /** Falhas por IP dentro da janela antes de bloquear aquele IP. */

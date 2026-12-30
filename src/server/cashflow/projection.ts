@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import {
   accounts,
@@ -132,7 +132,13 @@ export async function getCashFlowProjection(
     })
     .from(recurrences)
     .leftJoin(categories, eq(recurrences.categoryId, categories.id))
-    .where(eq(recurrences.status, 'active'));
+    .leftJoin(accounts, eq(accounts.id, recurrences.accountId))
+    .where(
+      and(
+        eq(recurrences.status, 'active'),
+        or(isNull(recurrences.accountId), accountInTotals),
+      ),
+    );
 
   // Chaves dos meses projetados. Ocorrências que ainda caem no mês corrente (depois de hoje)
   // são somadas ao primeiro mês projetado, para não perder saídas já previstas.
@@ -173,7 +179,8 @@ export async function getCashFlowProjection(
   const unpaidInvoices = await db
     .select({ id: invoices.id, dueDate: invoices.dueDate, totalCents: invoices.totalCents })
     .from(invoices)
-    .where(and(ne(invoices.status, 'paid'), sql`${invoices.dueDate} <= ${horizonEnd}`));
+    .innerJoin(accounts, eq(accounts.id, invoices.accountId))
+    .where(and(accountInTotals, ne(invoices.status, 'paid'), sql`${invoices.dueDate} <= ${horizonEnd}`));
 
   const projectedTxs = await db
     .select({
@@ -182,8 +189,10 @@ export async function getCashFlowProjection(
       amountCents: transactions.amountCents,
     })
     .from(transactions)
+    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .where(
       and(
+        accountInTotals,
         txLive,
         eq(transactions.status, 'projected'),
         sql`${transactions.date} <= ${horizonEnd}`,

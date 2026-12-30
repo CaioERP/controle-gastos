@@ -28,7 +28,7 @@ import {
 import { TagPicker, nextTagColor } from './tag-picker';
 import { TransactionDetailInfo } from './transaction-detail-info';
 import { SplitDialog } from './split-dialog';
-import { buildEditPatch } from './tx-utils';
+import { buildEditPatch, categoryKindFor, manualAmountCents } from './tx-utils';
 
 type TransactionSheetProps = {
   tx: Tx | null;
@@ -144,7 +144,7 @@ function SheetBody({
         toast.error('Informe um valor válido maior que zero');
         return;
       }
-      manualTargetCents = kind === 'expense' ? -parsed : parsed;
+      manualTargetCents = manualAmountCents(kind, parsed, tx.amountCents);
       manualDateChanged = date !== tx.date;
       manualAmountChanged = manualTargetCents !== tx.amountCents;
     }
@@ -157,6 +157,17 @@ function SheetBody({
     }
 
     startSave(async () => {
+      let categoryCleared = false;
+      if (Object.keys(patch).length > 0) {
+        const res = await updateTransactionAction({ transactionId: tx.id, patch });
+        if (!res.ok) {
+          toast.error(res.error.message);
+          return;
+        }
+        categoryCleared = res.data.categoryCleared;
+      }
+
+      // Depois da natureza: o comando confere o sinal do valor com a natureza já gravada.
       if (isManual && (manualDateChanged || manualAmountChanged)) {
         const manualRes = await updateManualTransactionAction({
           transactionId: tx.id,
@@ -171,25 +182,29 @@ function SheetBody({
         }
       }
 
-      if (Object.keys(patch).length > 0) {
-        const res = await updateTransactionAction({ transactionId: tx.id, patch });
-        if (!res.ok) {
-          toast.error(res.error.message);
-          return;
-        }
-      }
-
       const changes: Partial<Tx> = {};
       if (patch.description !== undefined) changes.description = patch.description;
       if (patch.kind !== undefined) changes.kind = patch.kind;
       if (patch.paymentMethod !== undefined) changes.paymentMethod = patch.paymentMethod;
       if (patch.notes !== undefined) changes.notes = patch.notes;
       if (patch.tagIds !== undefined) changes.tags = allTags.filter((t) => tagIds.includes(t.id));
+      if (categoryCleared) {
+        changes.category = null;
+        changes.categorySource = 'default';
+        changes.categoryConfidence = null;
+      }
+      if (patch.kind !== undefined && (categoryCleared || !tx.category)) {
+        changes.needsReview = categoryKindFor(patch.kind) !== null;
+      }
       if (manualDateChanged) changes.date = date;
       if (manualAmountChanged) changes.amountCents = manualTargetCents;
 
       onSaved(tx.id, changes);
-      toast.success('Transação atualizada');
+      toast.success(
+        categoryCleared
+          ? 'Transação atualizada. A categoria não combinava com a nova natureza e foi retirada.'
+          : 'Transação atualizada',
+      );
       onClose();
     });
   };

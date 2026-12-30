@@ -648,7 +648,7 @@ A UI chama via Server Actions próprias em `src/app/(app)/**/actions.ts`.
 
 ```ts
 recategorize(input: { transactionId: string; categoryId: string; scope: 'this' | 'similar' | 'rule' }): Promise<{ updated: number; ruleId: string | null }>;
-updateTransaction(input: { transactionId: string; patch: Partial<{ description: string; kind: TxKind; paymentMethod: PaymentMethod; notes: string | null; tagIds: string[] }> }): Promise<void>;
+updateTransaction(input: { transactionId: string; patch: Partial<{ description: string; kind: TxKind; paymentMethod: PaymentMethod; notes: string | null; tagIds: string[] }> }): Promise<{ categoryCleared: boolean }>;
 markReviewed(input: { transactionIds: string[] }): Promise<{ updated: number }>;
 updateAccount(input: { accountId: string; patch: Partial<{ displayName: string | null; isHidden: boolean; includeInTotals: boolean; closingDay: number | null; dueDay: number | null }> }): Promise<void>;
 upsertCategory(input: { id?: string; parentId: string | null; name: string; kind: CategoryKind; icon: string; color: string; archived?: boolean }): Promise<{ id: string }>; // archived: false = restaurar
@@ -686,7 +686,7 @@ refreshMarketPrices(): Promise<PriceUpdateStats>;
 captureNetWorthSnapshot(refDate?: string): Promise<NetWorthComputation>;
 
 // Inteligência, limites e recorrências (Fase 4 — A4-01, A4-02, A4-04; Fase 6.2 — A6-09) — src/server/commands/
-upsertSpendingLimit(input: { id?: string; name: string; categoryId?: string | null; paymentMethod?: PaymentMethod | null; accountId?: string | null; period?: LimitPeriod; amountCents: number; thresholds?: number[]; notifyPace?: boolean; isActive?: boolean }): Promise<{ limitId: string }>;
+upsertSpendingLimit(input: { id?: string; name: string; categoryId?: string | null; paymentMethod?: PaymentMethod | null; accountId?: string | null; period?: LimitPeriod; amountCents: number; thresholds?: number[]; notifyPace?: boolean; isActive?: boolean }, opts?: { today?: string }): Promise<{ limitId: string }>;
 setSpendingLimitActive(input: { id: string; isActive: boolean }): Promise<void>;
 deleteSpendingLimit(input: { limitId: string }): Promise<void>;
 evaluateSpendingLimits(opts?: { transactionIds?: string[]; today?: string }): Promise<{ evaluatedLimits: number; newNotifications: number }>;
@@ -733,7 +733,7 @@ type RuleInput = {
 | `enums.ts` | enums e tipos (§3) |
 | `labels.ts` | `KIND_LABELS`, `PAYMENT_METHOD_LABELS`, `ACCOUNT_TYPE_LABELS`, `INVOICE_STATUS_LABELS`, `CONNECTION_STATUS_LABELS`, `ASSET_CLASS_LABELS`, `INVESTMENT_INDEXER_LABELS`, `INVESTMENT_TX_TYPE_LABELS`, `BENCHMARK_LABELS`, `LIMIT_PERIOD_LABELS`, `RECURRENCE_FREQUENCY_LABELS`, `NOTIFICATION_TYPE_LABELS` (pt-BR) |
 | `money.ts` | `toCents(value)`, `formatBRL(cents)`, `sumCents(values)` |
-| `dates.ts` | `TZ`, `today()`, `monthStart(d)`, `monthEnd(d)`, `addMonthsISO(d, n)`, `addDaysISO(d, n)`, `formatDateBR(d)`, `formatMonthBR(d)` |
+| `dates.ts` | `TZ`, `today()`, `toISODateBR(d)`, `monthStart(d)`, `monthEnd(d)`, `addMonthsISO(d, n)`, `addDaysISO(d, n)`, `formatDateBR(d)`, `formatMonthBR(d)` |
 | `invoice-cycle.ts` | `getInvoiceCycle(date, closingDay, dueDay)` → `{ referenceMonth, closingDate, dueDate }` |
 | `filters.ts` | `Dimension`, `TxFilters`, `txFiltersSchema`, `defaultFilters()` |
 | `errors.ts` | `CommandError`, `toCommandError(e)` |
@@ -776,5 +776,6 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 | 2026-10-24 | Agente B | B6-20 | Índice `transactions_merchant_idx` em `transactions(merchant_id)` (migration 0007) e campo `merchantIds` no `txFiltersSchema` (aditivo) |
 | 2026-10-24 | Agente A | A6-09 | Comandos `setSpendingLimitActive` e `setRecurrenceStatus` para alternar status sem remontar upsert |
 | 2026-10-24 | Agente A | A6-10 | Utilitário `src/server/log.ts` com `logServerError`, `logServerWarn` e `redact` |
+| 2026-12-30 | Implementador | M3-03 | `upsertSpendingLimit` aceita `opts?: { today?: string }`, `updateTransaction` devolve `{ categoryCleared: boolean }`, e `toISODateBR(d)` adicionado em `domain/dates.ts` |
 | 2026-12-30 | Implementador | M3-01 | Coluna `accounts.user_edited_fields` (R9 para `closingDay` e `dueDay`) e migration 0008 (aditivo) |
 | 2026-12-30 | Orquestrador | fix/ingestao | Migration 0009 (só dados): carga de `provider_category_map` com as categorias da Pluggy. Sem mudança de schema |
