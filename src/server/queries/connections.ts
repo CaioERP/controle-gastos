@@ -1,7 +1,7 @@
 import { asc, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { accounts, connections, institutions, syncRuns } from '@/server/db/schema';
-import { addDaysISO, today } from '@/server/domain/dates';
+import { addDaysISO, today, toISODateBR } from '@/server/domain/dates';
 import type { AccountType, ConnectionStatus, Source } from '@/server/domain/enums';
 import {
   CONSENT_WARNING_DAYS,
@@ -266,7 +266,7 @@ export async function getConnectionHealthDetail(
   }
 
   for (const r of runs) {
-    const dayStr = new Date(r.startedAt).toISOString().slice(0, 10);
+    const dayStr = toISODateBR(r.startedAt);
     const bucket = statsByDay.get(dayStr);
     if (!bucket) continue;
 

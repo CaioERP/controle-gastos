@@ -292,4 +292,38 @@ describe('limits and notifications commands (A4-02)', () => {
       }),
     ).rejects.toThrow();
   });
+
+  it('setSpendingLimitActive com isActive true em meta de categoria arquivada lança VALIDATION', async () => {
+    const db = await createTestDb();
+    await seedBase(db);
+
+    const [archivedCat] = await db
+      .insert(categories)
+      .values({
+        name: 'Categoria Arquivada',
+        slug: 'categoria-arquivada-teste',
+        kind: 'expense',
+        icon: 'tag',
+        color: '#999999',
+        archived: true,
+      })
+      .returning();
+
+    const [limit] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Meta Arquivada',
+        categoryId: archivedCat!.id,
+        amountCents: 50000,
+        isActive: false,
+      })
+      .returning();
+
+    await expect(
+      setSpendingLimitActive(db, { id: limit!.id, isActive: true }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: 'Categoria está arquivada',
+    });
+  });
 });

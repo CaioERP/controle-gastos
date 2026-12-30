@@ -163,4 +163,117 @@ describe('transaction commands', () => {
     const [updatedTx] = await db.select().from(transactions).where(eq(transactions.id, tx.id));
     expect(updatedTx!.needsReview).toBe(false);
   });
+
+  it('updateTransaction despesa com categoria do usuário → receita limpa categoria e marca needsReview', async () => {
+    const { db, tx } = await setupFixture();
+    const [expCat] = await db.select().from(categories).where(eq(categories.kind, 'expense')).limit(1);
+
+    await recategorize(db, { transactionId: tx.id, categoryId: expCat!.id, scope: 'this' });
+
+    const res = await updateTransaction(db, {
+      transactionId: tx.id,
+      patch: { kind: 'income' },
+    });
+
+    expect(res).toEqual({ categoryCleared: true });
+    const [updated] = await db.select().from(transactions).where(eq(transactions.id, tx.id));
+    expect(updated!.kind).toBe('income');
+    expect(updated!.categoryId).toBeNull();
+    expect(updated!.categorySource).toBe('default');
+    expect(updated!.categoryConfidence).toBeNull();
+    expect(updated!.needsReview).toBe(true);
+    expect(updated!.userEditedFields).toContain('kind');
+    expect(updated!.userEditedFields).not.toContain('category');
+  });
+
+  it('updateTransaction despesa → transferência limpa categoria e define needsReview como false', async () => {
+    const { db, tx } = await setupFixture();
+    const [expCat] = await db.select().from(categories).where(eq(categories.kind, 'expense')).limit(1);
+
+    await recategorize(db, { transactionId: tx.id, categoryId: expCat!.id, scope: 'this' });
+
+    const res = await updateTransaction(db, {
+      transactionId: tx.id,
+      patch: { kind: 'transfer' },
+    });
+
+    expect(res).toEqual({ categoryCleared: true });
+    const [updated] = await db.select().from(transactions).where(eq(transactions.id, tx.id));
+    expect(updated!.kind).toBe('transfer');
+    expect(updated!.categoryId).toBeNull();
+    expect(updated!.needsReview).toBe(false);
+  });
+
+  it('updateTransaction despesa → estorno mantém categoria, origem e needsReview iguais', async () => {
+    const { db, tx } = await setupFixture();
+    const [expCat] = await db.select().from(categories).where(eq(categories.kind, 'expense')).limit(1);
+
+    await recategorize(db, { transactionId: tx.id, categoryId: expCat!.id, scope: 'this' });
+
+    const res = await updateTransaction(db, {
+      transactionId: tx.id,
+      patch: { kind: 'refund' },
+    });
+
+    expect(res).toEqual({ categoryCleared: false });
+    const [updated] = await db.select().from(transactions).where(eq(transactions.id, tx.id));
+    expect(updated!.kind).toBe('refund');
+    expect(updated!.categoryId).toBe(expCat!.id);
+    expect(updated!.categorySource).toBe('user');
+    expect(updated!.needsReview).toBe(false);
+  });
+
+  it('updateTransaction transferência sem categoria → despesa marca needsReview como true', async () => {
+    const { db, acc } = await setupFixture();
+    const [transferTx] = await db
+      .insert(transactions)
+      .values({
+        accountId: acc.id,
+        date: '2026-10-12',
+        amountCents: -10000,
+        descriptionRaw: 'TRANSF',
+        description: 'Transferência',
+        kind: 'transfer',
+        paymentMethod: 'pix',
+        categoryId: null,
+        needsReview: false,
+      })
+      .returning();
+
+    const res = await updateTransaction(db, {
+      transactionId: transferTx!.id,
+      patch: { kind: 'expense' },
+    });
+
+    expect(res).toEqual({ categoryCleared: false });
+    const [updated] = await db.select().from(transactions).where(eq(transactions.id, transferTx!.id));
+    expect(updated!.needsReview).toBe(true);
+  });
+
+  it('updateTransaction com patch.kind igual ao atual ou só description mantém categoria e needsReview', async () => {
+    const { db, tx } = await setupFixture();
+    const [expCat] = await db.select().from(categories).where(eq(categories.kind, 'expense')).limit(1);
+
+    await db
+      .update(transactions)
+      .set({ categoryId: expCat!.id, categorySource: 'provider', needsReview: false })
+      .where(eq(transactions.id, tx.id));
+
+    const resSameKind = await updateTransaction(db, {
+      transactionId: tx.id,
+      patch: { kind: 'expense' },
+    });
+    expect(resSameKind).toEqual({ categoryCleared: false });
+
+    const resOnlyDesc = await updateTransaction(db, {
+      transactionId: tx.id,
+      patch: { description: 'Nova Descrição' },
+    });
+    expect(resOnlyDesc).toEqual({ categoryCleared: false });
+
+    const [updated] = await db.select().from(transactions).where(eq(transactions.id, tx.id));
+    expect(updated!.categoryId).toBe(expCat!.id);
+    expect(updated!.categorySource).toBe('provider');
+    expect(updated!.needsReview).toBe(false);
+  });
 });

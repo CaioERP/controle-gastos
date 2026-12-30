@@ -104,4 +104,31 @@ describe('queries / connections', () => {
     expect(expiredHealth.consentExpired).toBe(true);
     expect(expiredHealth.recommendedAction).toContain('expirou');
   });
+
+  it('conta sincronização às 22h32 de SP (01:32Z do dia seguinte) no dia certo do gráfico', async () => {
+    const [inst] = await db.select().from(institutions).limit(1);
+    const [conn] = await db
+      .insert(connections)
+      .values({
+        provider: 'pluggy',
+        institutionId: inst!.id,
+        externalId: 'item-tz-test',
+        status: 'active',
+      })
+      .returning();
+
+    await db.insert(syncRuns).values({
+      connectionId: conn!.id,
+      job: 'pluggy-sync',
+      startedAt: new Date('2026-10-21T01:32:05.000Z'),
+      finishedAt: new Date('2026-10-21T01:32:10.000Z'),
+      status: 'success',
+      stats: { created: 4, updated: 0 },
+    });
+
+    const detail = await getConnectionHealthDetail(db, conn!.id, { today: '2026-10-20' });
+    expect(detail).not.toBeNull();
+    const statOct20 = detail!.dailyStats.find((d) => d.date === '2026-10-20');
+    expect(statOct20?.createdCount).toBe(4);
+  });
 });

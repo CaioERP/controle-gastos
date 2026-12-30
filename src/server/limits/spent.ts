@@ -41,6 +41,10 @@ export function spentForLimit(limit: LimitCriteria, rows: SpentRow[]): number {
   return total;
 }
 
+export function spentPercent(spentCents: number, amountCents: number): number {
+  return amountCents > 0 ? Math.round((spentCents / amountCents) * 100) : 100;
+}
+
 export type LimitPace = {
   status: 'on_track' | 'accelerated' | null;
   projectedExceedDays: number | null;

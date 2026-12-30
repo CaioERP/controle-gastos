@@ -4,6 +4,7 @@ import { formatDistanceToNow, isValid } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { AlertTriangleIcon, CheckCircle2Icon, ClockIcon, RefreshCwIcon, XCircleIcon } from 'lucide-react';
 import { getDb } from '@/server/db/client';
+import { toISODateBR } from '@/server/domain/dates';
 import { ACCOUNT_TYPE_LABELS, CONNECTION_STATUS_LABELS } from '@/server/domain/labels';
 import { getConnectionHealthDetail } from '@/server/queries/connections';
 import { Badge } from '@/components/ui/badge';
@@ -77,7 +78,7 @@ export default async function ConexaoDetalhePage({ params }: Props) {
 
   const consentDateISO =
     connection.consentExpiresAt && isValid(new Date(connection.consentExpiresAt))
-      ? new Date(connection.consentExpiresAt).toISOString().slice(0, 10)
+      ? toISODateBR(connection.consentExpiresAt)
       : null;
 
   const consentSubtext = (() => {
