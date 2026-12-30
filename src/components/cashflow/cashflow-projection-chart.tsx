@@ -150,7 +150,7 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={chartData}
-              margin={{ top: 12, right: 16, bottom: 4, left: -4 }}
+              margin={{ top: 12, right: 16, bottom: 4, left: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted/40" />
 
@@ -167,6 +167,7 @@ export function CashFlowProjectionChart({ projection }: CashFlowProjectionChartP
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
+                width={72}
                 domain={[Math.floor(minVal * 1.05), Math.ceil(maxVal * 1.05)]}
                 tickFormatter={(cents: number) => formatBRLCompact(cents)}
               />
