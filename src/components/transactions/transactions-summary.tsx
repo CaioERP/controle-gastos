@@ -28,13 +28,13 @@ export function TransactionsSummary({
       <span>
         {totalCount} {totalCount === 1 ? 'lançamento' : 'lançamentos'}
       </span>
-      <span>·</span>
+      <span className="hidden md:inline">·</span>
       {reviewCount > 0 ? (
-        <Link href="/revisao" className="text-primary hover:underline font-medium">
+        <Link href="/revisao" className="hidden md:inline text-primary hover:underline font-medium">
           {reviewCount} sem categoria
         </Link>
       ) : (
-        <span>0 sem categoria</span>
+        <span className="hidden md:inline">0 sem categoria</span>
       )}
     </div>
   );

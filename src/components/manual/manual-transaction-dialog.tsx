@@ -12,7 +12,7 @@ import { useFormAction } from '@/components/forms/use-form-action';
 import type { FlatCategory } from '@/components/transactions/tx-utils';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -263,16 +263,29 @@ export function ManualTransactionDialog({ accounts, categories, today }: ManualT
   const [open, setOpen] = React.useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button variant="default" size="sm" className="gap-1.5">
-            <Plus className="size-4" />
-            <span className="hidden sm:inline">Novo lançamento</span>
-          </Button>
-        }
-      />
-      <DialogContent className="sm:max-w-md">
+    <>
+      <Button
+        type="button"
+        variant="default"
+        size="icon"
+        aria-label="Nova transação"
+        onClick={() => setOpen(true)}
+        className="size-11 md:hidden"
+      >
+        <Plus className="size-5" />
+      </Button>
+      <Button
+        type="button"
+        variant="default"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="hidden gap-1.5 md:inline-flex"
+      >
+        <Plus className="size-4" />
+        <span>Novo lançamento</span>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Novo lançamento manual</DialogTitle>
           <DialogDescription>
@@ -301,7 +314,8 @@ export function ManualTransactionDialog({ accounts, categories, today }: ManualT
             onClose={() => setOpen(false)}
           />
         )}
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
