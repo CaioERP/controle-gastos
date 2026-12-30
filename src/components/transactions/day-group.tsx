@@ -17,15 +17,22 @@ type DayGroupProps = {
 
 export function DayGroup({ group, showYear = false, categories, onOpen, onRecategorize }: DayGroupProps) {
   const headingId = `dia-${group.date}`;
+  // Estima a altura pelo número de lançamentos (cabeçalho ~30 px + ~60 px por linha) para evitar saltos na rolagem
+  const estimatedHeight = 30 + group.items.length * 60;
   return (
     // content-visibility evita renderizar o layout de dias fora da tela em listas longas
-    <section aria-labelledby={headingId} className="[contain-intrinsic-size:auto_480px] [content-visibility:auto]">
+    <section
+      aria-labelledby={headingId}
+      className="[content-visibility:auto]"
+      style={{ containIntrinsicSize: `auto ${estimatedHeight}px` }}
+    >
       <div className="flex items-baseline justify-between gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs font-medium">
         <h2 id={headingId} className="text-muted-foreground first-letter:uppercase">
           {formatDayHeader(group.date, showYear)}
         </h2>
         <span className="text-muted-foreground">
-          Total do dia: <Money cents={group.balanceCents} signed colored tone="flow" />
+          <span className="sr-only">Total do dia: </span>
+          <Money cents={group.balanceCents} signed colored tone="flow" />
         </span>
       </div>
       <ul className="divide-y">

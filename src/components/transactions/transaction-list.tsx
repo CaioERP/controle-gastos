@@ -152,7 +152,7 @@ export function TransactionList({ initialItems, initialCursor, filters, categori
       <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
         <span>{`Mostrando ${pluralTransactions(items.length)}`}</span>
         {cursor && (
-          <Button variant="outline" onClick={loadMore} disabled={loadingMore}>
+          <Button variant="outline" onClick={loadMore} disabled={loadingMore} className="min-h-11 px-4 md:min-h-0 md:px-2.5">
             {loadingMore ? 'Carregando...' : 'Carregar mais'}
           </Button>
         )}

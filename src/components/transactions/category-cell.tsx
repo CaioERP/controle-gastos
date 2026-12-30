@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { KIND_LABELS } from '@/server/domain/labels';
 import type { CategoryTree } from '@/server/queries/catalog';
 import type { TransactionRow } from '@/server/queries/transaction-row';
@@ -16,13 +17,24 @@ type CategoryCellProps = {
   tx: TransactionRow;
   categories: CategoryTree[];
   onRecategorize: RecategorizeHandler;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Amplia a área de toque para >= 44 × 44 px no celular sem alterar o desenho da pílula. */
+  touchTarget?: boolean;
 };
 
 /**
  * Badge de categoria clicável: abre o seletor e, se houver estabelecimento, pergunta o alcance.
  * Naturezas sem categoria (R8) mostram só o badge da natureza.
  */
-export function CategoryCell({ tx, categories, onRecategorize }: CategoryCellProps) {
+export function CategoryCell({
+  tx,
+  categories,
+  onRecategorize,
+  open,
+  onOpenChange,
+  touchTarget = false,
+}: CategoryCellProps) {
   const [pending, setPending] = React.useState<FlatCategory | null>(null);
   const kind = categoryKindFor(tx.kind);
 
@@ -48,11 +60,16 @@ export function CategoryCell({ tx, categories, onRecategorize }: CategoryCellPro
         kind={kind}
         value={tx.category?.id ?? null}
         onSelect={handleSelect}
+        open={open}
+        onOpenChange={onOpenChange}
         trigger={
           <button
             type="button"
             aria-label={`Alterar categoria (atual: ${current})`}
-            className="min-w-0 max-w-full rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={cn(
+              'min-w-0 max-w-full rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              touchTarget && 'inline-flex min-h-11 min-w-11 items-center justify-center px-1',
+            )}
           >
             <CategoryBadgeContent category={tx.category} source={tx.categorySource} className="hover:brightness-95" />
           </button>
