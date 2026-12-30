@@ -103,7 +103,7 @@ export function FutureInstallmentsChart({
                   />
                 }
               />
-              <Bar dataKey="totalCents" fill="var(--color-totalCents)" radius={4} />
+              <Bar dataKey="totalCents" fill="var(--color-totalCents)" radius={4} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>
         )}
