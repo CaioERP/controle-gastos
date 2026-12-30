@@ -10,11 +10,11 @@
 
 | # | Melhoria | Valor | Esforço | Custo mensal | Depende de |
 |---|---|---|---|---|---|
-| 1 | Bot no Telegram | Alto | M | R$ 0 (+ centavos de IA) | Fase 4 (alertas); deploy público ou polling local |
+| 1 | Bot no Telegram | Alto | M | R$ 0 (+ centavos de IA) | Fase 4 (alertas); acesso de fora do PC (Tailscale) ou polling local |
 | 2 | Leitor de e-mail (faturas e alertas de compra) | Alto | M–G | R$ 0 | A2-02 (PDF por parser) |
-| 3 | Captura de notificações do celular (Android) | Médio | P | R$ 0 | Deploy público (Fase 5) |
-| 4 | 2FA / passkey | Alto antes do deploy | P–M | R$ 0 | F0-06 |
-| 5 | Backup automático criptografado | Alto | P | R$ 0 | — |
+| 3 | Captura de notificações do celular (Android) | Médio | P | R$ 0 | Acesso de fora do PC (Tailscale) |
+| 4 | Passkey (2FA por TOTP já existe) | Médio/Alto | M | R$ 0 | F0-06 |
+| 5 | Backup automático criptografado | Alto | P | R$ 0 | Backup diário (`LOCAL.md`) |
 | 6 | Nota fiscal (NFC-e) por QR Code: itens da compra | Médio | G | R$ 0 | B2-03 |
 | 7 | Assistente de Imposto de Renda | Médio (anual) | G | R$ 0 | Fase 3 |
 | 8 | Contas no exterior e câmbio | Baixo/Médio | M | R$ 0 | — |
@@ -41,7 +41,7 @@
 - **Custo mensal:** valor ou "R$ 0".
 - **O que é necessário para funcionar:** contas, chaves, hardware, tarefas anteriores.
 - **Riscos:** segurança, manutenção, termos de uso.
-- **Sugerido por:** Agente X durante a tarefa Y (data).
+- **Sugerido por:** quem sugeriu, durante a tarefa Y (data).
 ```
 
 ---
@@ -55,7 +55,7 @@
   - Criar o bot com o @BotFather e guardar o token em `TELEGRAM_BOT_TOKEN`
   - Restringir ao `chat_id` do usuário (`TELEGRAM_ALLOWED_CHAT_ID`); mensagens de qualquer outro chat são ignoradas
   - **Local:** modo *long polling* (o servidor pergunta ao Telegram), funciona sem URL pública, mas só com o PC ligado
-  - **Deploy (Fase 5):** modo *webhook* (`/api/webhooks/telegram`), validando o cabeçalho `X-Telegram-Bot-Api-Secret-Token`
+  - **Acesso de fora do PC (Tailscale):** modo *webhook* (`/api/webhooks/telegram`), validando o cabeçalho `X-Telegram-Bot-Api-Secret-Token`
   - Motor de alertas da Fase 4 (A4-02) para os avisos
 - **Riscos:** vazamento do token permite ler e enviar mensagens como o bot. Mitigação: token só em variável de ambiente e filtro de `chat_id`. As mensagens ficam nos servidores do Telegram: evitar mandar saldo completo por padrão (opção configurável).
 
@@ -77,23 +77,23 @@
 - **Valor:** lançamento em segundos após a compra, sem esperar o Open Finance.
 - **Esforço:** P no sistema (rota `/api/webhooks/notification` + parser com IA + deduplicação), mais a configuração no celular.
 - **Custo mensal:** R$ 0 (MacroDroid tem versão gratuita limitada; Tasker é pago uma vez; confira os preços).
-- **O que é necessário para funcionar:** celular **Android** (o iOS não permite automação disparada por notificação de outros apps); sistema com URL pública (Fase 5); token próprio por dispositivo.
+- **O que é necessário para funcionar:** celular **Android** (o iOS não permite automação disparada por notificação de outros apps); sistema com acesso de fora do PC (Tailscale); token próprio por dispositivo.
 - **Riscos:** o texto da notificação muda conforme a versão do app do banco; o celular precisa de internet; as transações vindas daqui são provisórias e devem ser substituídas pela do Open Finance (deduplicação).
 
-## 4. 2FA / passkey
-- **O que é:** segundo fator no login (app autenticador TOTP) ou login por passkey (biometria do celular/computador).
-- **Valor:** essencial antes de expor o sistema na internet (Fase 5): dados financeiros completos.
-- **Esforço:** P (TOTP com a biblioteca `otplib`) a M (passkey com `@simplewebauthn`).
+## 4. Passkey (2FA por TOTP já existe)
+- **O que é:** login por passkey (biometria do celular/computador). O segundo fator por app autenticador (TOTP via `APP_TOTP_SECRET`) já existe no app.
+- **Valor:** login rápido no celular com acesso externo (Tailscale), sem digitar senha e TOTP toda vez.
+- **Esforço:** M (passkey com `@simplewebauthn`).
 - **Custo mensal:** R$ 0.
-- **O que é necessário para funcionar:** F0-06; tabela para o segredo TOTP ou as credenciais da passkey (mudança de contrato); códigos de recuperação.
-- **Riscos:** perder o autenticador = ficar trancado fora. Mitigação: códigos de recuperação impressos.
+- **O que é necessário para funcionar:** F0-06; tabela para as credenciais da passkey (mudança de contrato).
+- **Riscos:** perder o aparelho cadastrado. Mitigação: manter senha + TOTP como fallback.
 
 ## 5. Backup automático criptografado
-- **O que é:** job diário que exporta o banco, criptografa (ex.: `age`) e salva numa pasta sincronizada (Google Drive/OneDrive) ou num bucket.
-- **Valor:** o PGlite local é um arquivo no PC; disco com defeito = histórico perdido.
+- **O que é:** criptografar (ex.: `age`) a segunda cópia do backup diário e salvá-la numa pasta sincronizada (Google Drive/OneDrive) ou num bucket. O backup diário no PostgreSQL do PC já existe (ver [`LOCAL.md`](./LOCAL.md)).
+- **Valor:** protege a segunda cópia fora do PC; sem criptografia, nuvem pública expõe os dados.
 - **Esforço:** P.
 - **Custo mensal:** R$ 0.
-- **O que é necessário para funcionar:** chave de criptografia guardada fora do PC (gerenciador de senhas); pasta de destino; teste de restauração mensal.
+- **O que é necessário para funcionar:** chave de criptografia guardada fora do PC (gerenciador de senhas); pasta de destino (`BACKUP_COPY_DIR`); teste de restauração mensal.
 - **Riscos:** backup sem criptografia numa nuvem pública expõe tudo. Nunca envie sem criptografar.
 
 ## 6. Nota fiscal (NFC-e) por QR Code

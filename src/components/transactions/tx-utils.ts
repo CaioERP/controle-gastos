@@ -160,6 +160,16 @@ export function buildEditPatch(tx: TransactionRow, form: EditForm): EditPatch {
   return patch;
 }
 
+/**
+ * Valor assinado de um lançamento manual a partir do valor digitado (sempre positivo na tela). Despesa sai, receita e
+ * estorno entram; as demais naturezas valem nos dois sentidos, então mantêm o sinal que o lançamento já tinha.
+ */
+export function manualAmountCents(kind: TxKind, typedCents: number, currentCents: number): number {
+  if (kind === 'expense') return -typedCents;
+  if (kind === 'income' || kind === 'refund') return typedCents;
+  return currentCents < 0 ? -typedCents : typedCents;
+}
+
 export function pluralTransactions(n: number): string {
   return n === 1 ? '1 transação' : `${n} transações`;
 }

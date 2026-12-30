@@ -1,6 +1,13 @@
 import { eq, inArray } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { categories, categorizationRules, merchants, providerCategoryMap, transactions } from '../db/schema';
+import {
+  categories,
+  categorizationRules,
+  merchants,
+  providerCategoryMap,
+  spendingLimits,
+  transactions,
+} from '../db/schema';
 import { categorizeTransactions } from '../categorization/engine';
 import { CommandError } from '../domain/errors';
 import { archiveCategory } from './categories';
@@ -160,5 +167,133 @@ describe('archiveCategory (A1-08)', () => {
     await expect(archiveCategory(db, { categoryId: pai.id, moveTransactionsTo: filha.id })).rejects.toMatchObject({
       code: 'VALIDATION',
     });
+  });
+
+  it('com destino: move a meta para o destino e mantém ativa', async () => {
+    const { db, cat, newCategory } = await setupCommandsDb();
+    const c = await newCategory('Hobby M1', 'expense');
+    const outros = cat('outros');
+    const [limit] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Meta Hobby',
+        categoryId: c.id,
+        period: 'monthly',
+        amountCents: 50000,
+        isActive: true,
+      })
+      .returning();
+
+    await archiveCategory(db, { categoryId: c.id, moveTransactionsTo: outros.id });
+
+    const [moved] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, limit!.id));
+    expect(moved!.categoryId).toBe(outros.id);
+    expect(moved!.isActive).toBe(true);
+  });
+
+  it('com destino que já tem meta ativa equivalente: move pausando a antiga e preserva a do destino', async () => {
+    const { db, acc, cat, newCategory } = await setupCommandsDb();
+    const c = await newCategory('Hobby M2', 'expense');
+    const outros = cat('outros');
+
+    const [destLimit] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Outros Cartão',
+        categoryId: outros.id,
+        period: 'monthly',
+        paymentMethod: null,
+        accountId: acc.id,
+        amountCents: 80000,
+        isActive: true,
+      })
+      .returning();
+
+    const [oldLimit] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Hobby Cartão',
+        categoryId: c.id,
+        period: 'monthly',
+        paymentMethod: null,
+        accountId: acc.id,
+        amountCents: 30000,
+        isActive: true,
+      })
+      .returning();
+
+    await archiveCategory(db, { categoryId: c.id, moveTransactionsTo: outros.id });
+
+    const [afterDest] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, destLimit!.id));
+    const [afterOld] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, oldLimit!.id));
+    expect(afterDest!.isActive).toBe(true);
+    expect(afterDest!.amountCents).toBe(80000);
+    expect(afterOld!.categoryId).toBe(outros.id);
+    expect(afterOld!.isActive).toBe(false);
+  });
+
+  it('pai e filha com metas equivalentes: só a mais antiga fica ativa no destino', async () => {
+    const { db, cat, newCategory } = await setupCommandsDb();
+    const pai = await newCategory('Lazer M3', 'expense');
+    const filha = await newCategory('Lazer Cinema', 'expense', pai.id);
+    const outros = cat('outros');
+
+    const [metaFilha] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Meta Filha (mais antiga)',
+        categoryId: filha.id,
+        period: 'monthly',
+        paymentMethod: 'pix',
+        accountId: null,
+        amountCents: 20000,
+        isActive: true,
+        createdAt: new Date('2026-10-01T10:00:00Z'),
+      })
+      .returning();
+
+    const [metaPai] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Meta Pai (mais nova)',
+        categoryId: pai.id,
+        period: 'monthly',
+        paymentMethod: 'pix',
+        accountId: null,
+        amountCents: 40000,
+        isActive: true,
+        createdAt: new Date('2026-10-02T10:00:00Z'),
+      })
+      .returning();
+
+    await archiveCategory(db, { categoryId: pai.id, moveTransactionsTo: outros.id });
+
+    const [afterFilha] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, metaFilha!.id));
+    const [afterPai] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, metaPai!.id));
+    expect(afterFilha!.categoryId).toBe(outros.id);
+    expect(afterFilha!.isActive).toBe(true);
+    expect(afterPai!.categoryId).toBe(outros.id);
+    expect(afterPai!.isActive).toBe(false);
+  });
+
+  it('sem destino: desativa as metas da categoria arquivada', async () => {
+    const { db, newCategory } = await setupCommandsDb();
+    const c = await newCategory('Hobby M4', 'expense');
+    const [limit] = await db
+      .insert(spendingLimits)
+      .values({
+        name: 'Meta Sem Destino',
+        categoryId: c.id,
+        period: 'monthly',
+        amountCents: 50000,
+        isActive: true,
+      })
+      .returning();
+
+    await archiveCategory(db, { categoryId: c.id, moveTransactionsTo: null });
+
+    const [after] = await db.select().from(spendingLimits).where(eq(spendingLimits.id, limit!.id));
+    expect(after!.categoryId).toBe(c.id);
+    expect(after!.isActive).toBe(false);
   });
 });

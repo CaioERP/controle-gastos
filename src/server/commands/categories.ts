@@ -1,7 +1,14 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '@/server/db/client';
-import { categories, categorizationRules, merchants, providerCategoryMap, transactions } from '@/server/db/schema';
+import {
+  categories,
+  categorizationRules,
+  merchants,
+  providerCategoryMap,
+  spendingLimits,
+  transactions,
+} from '@/server/db/schema';
 import { CATEGORY_KINDS } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
 import { transactionsChanged } from '@/server/ingestion/transactions-changed';
@@ -155,11 +162,18 @@ const archiveCategoryInput = z.object({
   moveTransactionsTo: z.string().uuid().nullable(),
 });
 
+const limitEquivalenceKey = (l: {
+  period: string;
+  paymentMethod: string | null;
+  accountId: string | null;
+}) => `${l.period}|${l.paymentMethod ?? ''}|${l.accountId ?? ''}`;
+
 /**
  * Arquiva a categoria (e as filhas, se for pai). Transações não excluídas na categoria ou nas filhas precisam de
  * destino (`moveTransactionsTo`, da mesma natureza); sem destino e com transações → `CONFLICT`.
- * Referências à categoria (regras, memória dos estabelecimentos, mapa de categorias da fonte) passam para o destino;
- * sem destino, as regras são desabilitadas e as referências zeradas.
+ * Referências à categoria (regras, memória dos estabelecimentos, mapa de categorias da fonte e metas de gasto)
+ * passam para o destino (mantendo só uma meta ativa por combinação de período, forma e conta — a do destino ou
+ * a mais antiga); sem destino, as regras e metas são desabilitadas e as referências zeradas.
  */
 export async function archiveCategory(
   db: Db,
@@ -216,6 +230,49 @@ export async function archiveCategory(
           .update(providerCategoryMap)
           .set({ categoryId: moveTransactionsTo })
           .where(inArray(providerCategoryMap.categoryId, ids));
+
+        const destActiveLimits = await tx
+          .select({
+            period: spendingLimits.period,
+            paymentMethod: spendingLimits.paymentMethod,
+            accountId: spendingLimits.accountId,
+          })
+          .from(spendingLimits)
+          .where(and(eq(spendingLimits.categoryId, moveTransactionsTo), eq(spendingLimits.isActive, true)));
+
+        const activeKeysAtDest = new Set(destActiveLimits.map(limitEquivalenceKey));
+
+        const movingLimits = await tx
+          .select({
+            id: spendingLimits.id,
+            period: spendingLimits.period,
+            paymentMethod: spendingLimits.paymentMethod,
+            accountId: spendingLimits.accountId,
+            isActive: spendingLimits.isActive,
+          })
+          .from(spendingLimits)
+          .where(inArray(spendingLimits.categoryId, ids))
+          .orderBy(asc(spendingLimits.createdAt), asc(spendingLimits.id));
+
+        for (const limit of movingLimits) {
+          let nextActive = limit.isActive;
+          if (limit.isActive) {
+            const key = limitEquivalenceKey(limit);
+            if (activeKeysAtDest.has(key)) {
+              nextActive = false;
+            } else {
+              activeKeysAtDest.add(key);
+            }
+          }
+          await tx
+            .update(spendingLimits)
+            .set({
+              categoryId: moveTransactionsTo,
+              isActive: nextActive,
+              updatedAt: new Date(),
+            })
+            .where(eq(spendingLimits.id, limit.id));
+        }
       } else {
         // Consulta interna por categoryId para validação antes de arquivar: confere se categoria possui transações
         const [inUse] = await tx
@@ -226,7 +283,7 @@ export async function archiveCategory(
         if (inUse) {
           throw new CommandError('CONFLICT', 'Categoria em uso: escolha para onde mover as transações');
         }
-        // Sem destino: as regras param de valer e as memórias/mapeamentos deixam de apontar para a categoria
+        // Sem destino: as regras e metas param de valer e as memórias/mapeamentos deixam de apontar para a categoria
         await tx
           .update(categorizationRules)
           .set({ enabled: false, updatedAt: keepUpdatedAt })
@@ -239,6 +296,10 @@ export async function archiveCategory(
           .update(providerCategoryMap)
           .set({ categoryId: null })
           .where(inArray(providerCategoryMap.categoryId, ids));
+        await tx
+          .update(spendingLimits)
+          .set({ isActive: false, updatedAt: new Date() })
+          .where(and(inArray(spendingLimits.categoryId, ids), eq(spendingLimits.isActive, true)));
       }
 
       await tx.update(categories).set({ archived: true }).where(inArray(categories.id, ids));

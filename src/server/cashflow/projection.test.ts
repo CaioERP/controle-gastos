@@ -379,6 +379,165 @@ describe('cashflow projection (A4-03)', () => {
     expect(p1.variableExpensesCents).toBe(8333);
     expect(p1.fixedExpensesCents).toBe(150000);
   });
+
+  it('ignora faturas e parcelas de cartão oculto ou fora dos totais', async () => {
+    const db = await createTestDb();
+    await seedBase(db);
+
+    const [inst] = await db.select().from(institutions).limit(1);
+    await db.insert(accounts).values({
+      name: 'Conta Saldo',
+      type: 'checking',
+      institutionId: inst!.id,
+      balanceCents: 100000,
+      includeInTotals: true,
+    });
+
+    const [hiddenCard] = await db
+      .insert(accounts)
+      .values({
+        name: 'Cartão Oculto',
+        type: 'credit_card',
+        institutionId: inst!.id,
+        isHidden: true,
+        includeInTotals: true,
+      })
+      .returning();
+
+    const [excludedCard] = await db
+      .insert(accounts)
+      .values({
+        name: 'Cartão Fora dos Totais',
+        type: 'credit_card',
+        institutionId: inst!.id,
+        isHidden: false,
+        includeInTotals: false,
+      })
+      .returning();
+
+    const [invHidden] = await db
+      .insert(invoices)
+      .values({
+        accountId: hiddenCard!.id,
+        referenceMonth: '2026-12-01',
+        closingDate: '2026-12-03',
+        dueDate: '2026-12-10',
+        status: 'open',
+        totalCents: 50000,
+      })
+      .returning();
+
+    const [invExcluded] = await db
+      .insert(invoices)
+      .values({
+        accountId: excludedCard!.id,
+        referenceMonth: '2026-12-01',
+        closingDate: '2026-12-03',
+        dueDate: '2026-12-10',
+        status: 'open',
+        totalCents: 50000,
+      })
+      .returning();
+
+    await db.insert(transactions).values([
+      {
+        accountId: hiddenCard!.id,
+        invoiceId: invHidden!.id,
+        date: '2026-12-05',
+        amountCents: -50000,
+        descriptionRaw: 'Compra Oculta',
+        description: 'Compra Oculta',
+        kind: 'expense',
+        paymentMethod: 'credit_card_installment',
+        status: 'projected',
+      },
+      {
+        accountId: excludedCard!.id,
+        invoiceId: invExcluded!.id,
+        date: '2026-12-05',
+        amountCents: -50000,
+        descriptionRaw: 'Compra Excluída',
+        description: 'Compra Excluída',
+        kind: 'expense',
+        paymentMethod: 'credit_card_installment',
+        status: 'projected',
+      },
+      {
+        accountId: hiddenCard!.id,
+        invoiceId: null,
+        date: '2026-12-15',
+        amountCents: -20000,
+        descriptionRaw: 'Parcela Sem Fatura Oculta',
+        description: 'Parcela Sem Fatura Oculta',
+        kind: 'expense',
+        paymentMethod: 'credit_card_installment',
+        status: 'projected',
+      },
+    ]);
+
+    const projection = await getCashFlowProjection(db, {
+      today: '2026-10-15',
+      monthsAhead: 4,
+    });
+
+    expect(projection.points.every((p) => p.cardInstallmentsCents === 0)).toBe(true);
+  });
+
+  it('ignora recorrência de conta oculta e mantém recorrência sem conta (accountId nulo)', async () => {
+    const db = await createTestDb();
+    await seedBase(db);
+
+    const [inst] = await db.select().from(institutions).limit(1);
+    const [hiddenAcc] = await db
+      .insert(accounts)
+      .values({
+        name: 'Conta Oculta',
+        type: 'checking',
+        institutionId: inst!.id,
+        isHidden: true,
+        includeInTotals: true,
+      })
+      .returning();
+
+    const [expenseCat] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.kind, 'expense'))
+      .limit(1);
+
+    await db.insert(recurrences).values([
+      {
+        description: 'Assinatura Oculta',
+        accountId: hiddenAcc!.id,
+        categoryId: expenseCat!.id,
+        amountCents: 10000,
+        frequency: 'monthly',
+        status: 'active',
+        firstDate: '2026-01-10',
+        lastDate: '2026-10-10',
+        lastAmountCents: 10000,
+      },
+      {
+        description: 'Assinatura Sem Conta',
+        accountId: null,
+        categoryId: expenseCat!.id,
+        amountCents: 5000,
+        frequency: 'monthly',
+        status: 'active',
+        firstDate: '2026-01-10',
+        lastDate: '2026-10-10',
+        lastAmountCents: 5000,
+      },
+    ]);
+
+    const projection = await getCashFlowProjection(db, {
+      today: '2026-10-15',
+      monthsAhead: 2,
+    });
+
+    expect(projection.points[0]!.fixedExpensesCents).toBe(5000);
+    expect(projection.points[1]!.fixedExpensesCents).toBe(5000);
+  });
 });
 
 describe('recurrenceOccurrences', () => {
