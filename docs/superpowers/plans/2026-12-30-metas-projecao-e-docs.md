@@ -101,7 +101,22 @@
 - [ ] **Passo 3: tela.** Quando `categoryCleared` for `true`, `handleSubmit` inclui `category: null` em `changes` (as páginas carregadas com "ver mais" não são relidas do servidor) e o aviso vira "Transação atualizada. A categoria não combinava com a nova natureza e foi retirada."
 - [ ] **Passo 4:** `npx vitest run src/server/commands`. Commit `fix(M3-03): trocar a natureza tira a categoria incompatível`.
 
-### Tarefa 5: documentação
+### Tarefa 5: dia das conexões no fuso de São Paulo
+
+**Problema:** o gráfico diário de sincronizações e a data de validade do consentimento usam o dia em UTC. Uma sincronização às 22h aparece no dia seguinte (e some do gráfico, se for hoje).
+
+**Files:**
+- Modify: `src/server/domain/dates.ts`, `src/server/queries/connections.ts` (`getConnectionHealthDetail`), `src/app/(app)/conexoes/[id]/page.tsx`, `src/components/connections/connection-card.tsx`
+- Test: teste existente de `dates.ts` e de `queries/connections.ts`
+
+**Interfaces:**
+- Produces: `toISODateBR(d: Date | string): ISODate` em `dates.ts` (dia em `America/Sao_Paulo`).
+
+- [ ] **Passo 1: testes que falham:** `toISODateBR('2026-10-21T01:32:05.000Z')` → `'2026-10-20'`; sincronização iniciada em `2026-10-21T01:32:05Z`, com `today` 2026-10-20, conta no dia 2026-10-20 do gráfico.
+- [ ] **Passo 2: implementar** e trocar os três `toISOString().slice(0, 10)` dessas telas. Os de `ingestion/pluggy/client.ts` ficam como estão: ali a data vem pronta da API.
+- [ ] **Passo 3:** rodar os testes. Commit `fix(M3-03): dia das conexões no fuso de São Paulo`.
+
+### Tarefa 6: documentação
 
 **Files:** os citados abaixo.
 
@@ -109,10 +124,10 @@
 - [ ] `.env.example`, linha 1: "App instalado: postgres://... (ver docs/LOCAL.md)" no lugar de Supabase.
 - [ ] `src/instrumentation.ts`: sai a linha do `process.env.VERCEL`. `src/server/auth/rate-limit.ts`: o comentário fala só do servidor único no PC.
 - [ ] `docs/MELHORIAS.md`: no modelo, "Sugerido por: quem sugeriu, durante a tarefa Y (data)". Itens 1 e 3: "Deploy público" vira "acesso de fora do PC", porque o app roda no PC com Tailscale. Item 4: TOTP já existe (`APP_TOTP_SECRET`); resta a passkey. Item 5: backup diário já existe (`docs/LOCAL.md`); resta criptografar a segunda cópia.
-- [ ] `docs/FUNCIONALIDADES.md`: uma linha para cada comportamento das Tarefas 1 a 4, na seção que já trata do assunto.
+- [ ] `docs/FUNCIONALIDADES.md`: uma linha para cada comportamento das Tarefas 1 a 5, na seção que já trata do assunto.
 - [ ] Commit `docs(M3-03): documentos descrevem o app instalado no PC`.
 
-### Tarefa 6: validação
+### Tarefa 7: validação
 
 - [ ] `npm run check`, sem erros nem warnings novos.
-- [ ] Com o banco local recriado (`npm run db:reset`), rodar `npx playwright test transacoes limites projecao categorias`. Falha que também acontece na `main` é relatada, não escondida.
+- [ ] Com o banco local recriado (`npm run db:reset`), rodar `npx playwright test transacoes limites projecao categorias conexoes-saude`. Falha que também acontece na `main` é relatada, não escondida.
