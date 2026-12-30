@@ -105,7 +105,6 @@ O projeto é desenvolvido com agentes de IA; os documentos abaixo registram o pl
 | [`docs/TAREFAS.md`](docs/TAREFAS.md) | Quadro de tarefas, dependências e status |
 | [`docs/tarefas/`](docs/tarefas/) | Especificação das tarefas das Fases 0 a 6 |
 | [`docs/MELHORIAS.md`](docs/MELHORIAS.md) | Ideias futuras com custo, esforço e pré-requisitos |
-| [`docs/PROMPTS.md`](docs/PROMPTS.md) | Prompts das rodadas antigas (histórico) |
 | [`docs/superpowers/plans/`](docs/superpowers/plans/) | Planos das mudanças atuais |
 | [`docs/LOCAL.md`](docs/LOCAL.md) | O app instalado no PC: atualizar, backup, acesso pelo celular |
 | [`docs/REVISAO.md`](docs/REVISAO.md) | Checklist de revisão dos PRs |

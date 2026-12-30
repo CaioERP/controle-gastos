@@ -12,7 +12,7 @@ Sistema pessoal de controle de gastos, com um usuário só (Next.js + TypeScript
 - **Ao revisar um PR:** `docs/REVISAO.md`.
 - **Ao instalar, atualizar ou consertar o app do usuário:** `docs/LOCAL.md`.
 
-`docs/tarefas/` guarda as especificações das Fases 0 a 6; consulte a seção da tarefa quando ela ainda estiver aberta no quadro. Esses arquivos e o `docs/PROMPTS.md` falam em Agente A e Agente B, divisão que não existe mais: onde divergirem deste arquivo, vale este.
+`docs/tarefas/` guarda as especificações das Fases 0 a 6; consulte a seção da tarefa quando ela ainda estiver aberta no quadro. Esses arquivos falam em Agente A e Agente B, divisão que não existe mais: onde divergirem deste arquivo, vale este.
 
 ## 2. Como trabalhamos
 
