@@ -1,6 +1,5 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
-  differenceInCalendarDays,
   endOfWeek,
   format,
   getISOWeek,
@@ -10,19 +9,15 @@ import {
 } from 'date-fns';
 import type { Db } from '@/server/db/client';
 import {
-  accounts,
-  categories,
-  invoices,
   spendingLimitDispatches,
   spendingLimits,
-  transactions,
 } from '@/server/db/schema';
-import { addDaysISO, formatDateBR, monthEnd, monthStart, today as getToday } from '@/server/domain/dates';
+import { formatDateBR, monthEnd, monthStart, today as getToday } from '@/server/domain/dates';
 import type { LimitPeriod, NotificationType, PaymentMethod } from '@/server/domain/enums';
 import { formatBRL } from '@/server/domain/money';
+import { getSpentRows } from '@/server/ledger';
 import { emitNotices, type Notice } from '@/server/notifications/emit';
-import { buildTxWhere, spendValue } from '@/server/queries/base';
-import type { SpentRow } from './spent';
+import { limitPace, spentForLimit, type SpentRow } from './spent';
 
 export type LimitPeriodRange = {
   from: string; // YYYY-MM-DD
@@ -104,80 +99,6 @@ export function buildLimitActionUrl(filters: {
 }
 
 /**
- * Soma o gasto efetivo de um limite no período.
- * Usa regime de competência (accrual), spendValue e herança de categorias filhas via buildTxWhere.
- */
-export async function getLimitSpent(
-  db: Db,
-  limit: {
-    categoryId?: string | null;
-    paymentMethod?: PaymentMethod | null;
-    accountId?: string | null;
-  },
-  dateRange: { from: string; to: string },
-): Promise<number> {
-  const where = buildTxWhere(
-    {
-      from: dateRange.from,
-      to: dateRange.to,
-      basis: 'accrual',
-      categoryIds: limit.categoryId ? [limit.categoryId] : undefined,
-      paymentMethods: limit.paymentMethod ? [limit.paymentMethod] : undefined,
-      accountIds: limit.accountId ? [limit.accountId] : undefined,
-    },
-    { forTotals: true },
-  );
-
-  const [row] = await db
-    .select({
-      spentCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .where(where);
-
-  return Number(row?.spentCents ?? 0);
-}
-
-/**
- * Gasto da janela agrupado por categoria, categoria pai, forma de pagamento e conta, para calcular
- * várias metas com `spentForLimit` numa consulta só. Inclui contas fora dos totais (marcadas em
- * `inTotals`), que só contam em metas da própria conta, como em `getLimitSpent`.
- */
-export async function getSpentRows(db: Db, dateRange: { from: string; to: string }): Promise<SpentRow[]> {
-  const where = buildTxWhere(
-    { from: dateRange.from, to: dateRange.to, basis: 'accrual' },
-    { forTotals: false },
-  );
-
-  const rows = await db
-    .select({
-      categoryId: transactions.categoryId,
-      categoryParentId: categories.parentId,
-      paymentMethod: transactions.paymentMethod,
-      accountId: transactions.accountId,
-      inTotals: accounts.includeInTotals,
-      spentCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .where(where)
-    .groupBy(
-      transactions.categoryId,
-      categories.parentId,
-      transactions.paymentMethod,
-      transactions.accountId,
-      accounts.includeInTotals,
-    );
-
-  return rows.map((r) => ({ ...r, spentCents: Number(r.spentCents ?? 0) }));
-}
-
-/**
  * Avalia todos os limites de gasto ativos e dispara notificações idempotentes de limiar e ritmo.
  */
 export async function evaluateLimitsEngine(
@@ -191,12 +112,30 @@ export async function evaluateLimitsEngine(
     .from(spendingLimits)
     .where(eq(spendingLimits.isActive, true));
 
+  const uniquePeriods = [...new Set(activeLimits.map((l) => l.period))];
+  const dataByPeriod = new Map<LimitPeriod, { range: LimitPeriodRange; rows: SpentRow[] }>();
+
+  await Promise.all(
+    uniquePeriods.map(async (period) => {
+      const range = getLimitPeriodRange(period, todayDate);
+      const rows = await getSpentRows(db, range);
+      dataByPeriod.set(period, { range, rows });
+    }),
+  );
+
   let newNotifications = 0;
 
   for (const limit of activeLimits) {
     const notices: Notice[] = [];
-    const range = getLimitPeriodRange(limit.period, todayDate);
-    const spentCents = await getLimitSpent(db, limit, range);
+    const { range, rows } = dataByPeriod.get(limit.period)!;
+    const spentCents = spentForLimit(
+      {
+        categoryId: limit.categoryId,
+        paymentMethod: limit.paymentMethod,
+        accountId: limit.accountId,
+      },
+      rows,
+    );
 
     const spentPercent =
       limit.amountCents > 0 ? Math.round((spentCents / limit.amountCents) * 100) : 100;
@@ -258,65 +197,59 @@ export async function evaluateLimitsEngine(
     }
 
     // 2. Alerta de ritmo (projeção linear)
-    if (limit.notifyPace && spentPercent < 100 && spentCents > 0) {
-      const D = differenceInCalendarDays(parseISO(range.to), parseISO(range.from)) + 1;
-      const dRaw = differenceInCalendarDays(parseISO(todayDate), parseISO(range.from)) + 1;
-      const d = Math.max(1, Math.min(D, dRaw));
-      const p = d / D;
+    const pace = limitPace({
+      spentCents,
+      amountCents: limit.amountCents,
+      spentPercent,
+      from: range.from,
+      to: range.to,
+      today: todayDate,
+      notifyPace: limit.notifyPace,
+    });
 
-      if (p >= 0.25) {
-        const projectedTotal = Math.round((spentCents / d) * D);
-        if (projectedTotal > limit.amountCents) {
-          const dEstouro = Math.ceil((limit.amountCents * d) / spentCents);
-          if (dEstouro <= D) {
-            const [existingPace] = await db
-              .select({ id: spendingLimitDispatches.id })
-              .from(spendingLimitDispatches)
-              .where(
-                and(
-                  eq(spendingLimitDispatches.limitId, limit.id),
-                  eq(spendingLimitDispatches.periodKey, range.periodKey),
-                  eq(spendingLimitDispatches.threshold, -1),
-                ),
-              );
+    if (pace.status === 'accelerated') {
+      const [existingPace] = await db
+        .select({ id: spendingLimitDispatches.id })
+        .from(spendingLimitDispatches)
+        .where(
+          and(
+            eq(spendingLimitDispatches.limitId, limit.id),
+            eq(spendingLimitDispatches.periodKey, range.periodKey),
+            eq(spendingLimitDispatches.threshold, -1),
+          ),
+        );
 
-            if (!existingPace) {
-              await db
-                .insert(spendingLimitDispatches)
-                .values({
-                  limitId: limit.id,
-                  periodKey: range.periodKey,
-                  threshold: -1,
-                  dispatchedAt: new Date(),
-                })
-                .onConflictDoNothing();
+      if (!existingPace) {
+        await db
+          .insert(spendingLimitDispatches)
+          .values({
+            limitId: limit.id,
+            periodKey: range.periodKey,
+            threshold: -1,
+            dispatchedAt: new Date(),
+          })
+          .onConflictDoNothing();
 
-              const burstDate = addDaysISO(range.from, dEstouro - 1);
-              const daysRemaining = Math.max(1, dEstouro - d);
-              const dailyRateCents = Math.round(spentCents / d);
-              const title = `Ritmo acelerado em ${limit.name}`;
-              const message = `No ritmo atual de ${formatBRL(dailyRateCents)}/dia, você deve atingir o limite em ${daysRemaining} dias (dia ${formatDateBR(burstDate)}).`;
-              const actionUrl = buildLimitActionUrl({
-                from: range.from,
-                to: range.to,
-                categoryId: limit.categoryId,
-                paymentMethod: limit.paymentMethod,
-                accountId: limit.accountId,
-              });
-              const fingerprint = `limit:${limit.id}:${range.periodKey}:pace`;
+        const title = `Ritmo acelerado em ${limit.name}`;
+        const message = `No ritmo atual de ${formatBRL(pace.dailyRateCents!)}/dia, você deve atingir o limite em ${pace.projectedExceedDays!} dias (dia ${formatDateBR(pace.burstDate!)}).`;
+        const actionUrl = buildLimitActionUrl({
+          from: range.from,
+          to: range.to,
+          categoryId: limit.categoryId,
+          paymentMethod: limit.paymentMethod,
+          accountId: limit.accountId,
+        });
+        const fingerprint = `limit:${limit.id}:${range.periodKey}:pace`;
 
-              notices.push({
-                type: 'pace_warning',
-                title,
-                message,
-                actionUrl,
-                entityType: 'spending_limit',
-                entityId: limit.id,
-                fingerprint,
-              });
-            }
-          }
-        }
+        notices.push({
+          type: 'pace_warning',
+          title,
+          message,
+          actionUrl,
+          entityType: 'spending_limit',
+          entityId: limit.id,
+          fingerprint,
+        });
       }
     }
 

@@ -1,3 +1,6 @@
+import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { addDaysISO } from '@/server/domain/dates';
+
 export type SpentRow = {
   categoryId: string | null;
   categoryParentId: string | null;
@@ -36,4 +39,53 @@ export function spentForLimit(limit: LimitCriteria, rows: SpentRow[]): number {
     total += Number(row.spentCents);
   }
   return total;
+}
+
+export type LimitPace = {
+  status: 'on_track' | 'accelerated' | null;
+  projectedExceedDays: number | null;
+  burstDate: string | null;
+  dailyRateCents: number | null;
+};
+
+/**
+ * Calcula o ritmo de gasto de uma meta no período (projeção linear a partir de 25% do período).
+ * Usado pela tela de metas e pelo motor de avisos para manter os dois alinhados.
+ */
+export function limitPace(args: {
+  spentCents: number;
+  amountCents: number;
+  spentPercent: number;
+  from: string;
+  to: string;
+  today: string;
+  notifyPace: boolean;
+  isActive?: boolean;
+}): LimitPace {
+  const isActive = args.isActive ?? true;
+  if (!args.notifyPace || !isActive || args.spentPercent >= 100) {
+    return { status: null, projectedExceedDays: null, burstDate: null, dailyRateCents: null };
+  }
+
+  const D = differenceInCalendarDays(parseISO(args.to), parseISO(args.from)) + 1;
+  const dRaw = differenceInCalendarDays(parseISO(args.today), parseISO(args.from)) + 1;
+  const d = Math.max(1, Math.min(D, dRaw));
+  const p = d / D;
+
+  if (p >= 0.25 && args.spentCents > 0) {
+    const projectedTotal = Math.round((args.spentCents / d) * D);
+    if (projectedTotal > args.amountCents) {
+      const dEstouro = Math.ceil((args.amountCents * d) / args.spentCents);
+      if (dEstouro <= D) {
+        return {
+          status: 'accelerated',
+          projectedExceedDays: Math.max(1, dEstouro - d),
+          burstDate: addDaysISO(args.from, dEstouro - 1),
+          dailyRateCents: Math.round(args.spentCents / d),
+        };
+      }
+    }
+  }
+
+  return { status: 'on_track', projectedExceedDays: null, burstDate: null, dailyRateCents: null };
 }

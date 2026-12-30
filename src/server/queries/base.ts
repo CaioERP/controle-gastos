@@ -1,10 +1,8 @@
 import { and, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import {
   accounts,
   categories,
   institutions,
-  invoices,
   merchants,
   tags,
   transactions,
@@ -13,26 +11,9 @@ import {
 import { REPORTABLE_KINDS } from '@/server/domain/enums';
 import type { Dimension, TxFilters } from '@/server/domain/filters';
 import { KIND_LABELS, PAYMENT_METHOD_LABELS } from '@/server/domain/labels';
-import { accountInTotals, accountVisible, txLive } from '@/server/ledger';
+import { accountInTotals, accountVisible, txLive } from '@/server/ledger/scopes';
+import { effectiveDate, parentCategories } from '@/server/ledger/select';
 import { escapeLike } from './search';
-
-export const parentCategories = alias(categories, 'parent_categories');
-
-/**
- * Data efetiva conforme o regime (R5):
- * competência = data da transação; caixa = vencimento da fatura para cartão, data da transação para o resto.
- * Exige LEFT JOIN em accounts e invoices.
- */
-export function effectiveDate(basis?: TxFilters['basis']): SQL<string> {
-  if (basis === 'cash') {
-    return sql<string>`coalesce(case when ${accounts.type} = 'credit_card' then ${invoices.dueDate} end, ${transactions.date})`;
-  }
-  return sql<string>`${transactions.date}`;
-}
-
-/** Valor de gasto positivo: despesa conta positivo, estorno abate. */
-export const spendValue = sql<number>`case when ${transactions.kind} in ('expense','refund') then -${transactions.amountCents} else 0 end`;
-export const incomeValue = sql<number>`case when ${transactions.kind} = 'income' then ${transactions.amountCents} else 0 end`;
 
 export type WhereOptions = { forTotals: boolean; defaultKinds?: readonly string[] };
 

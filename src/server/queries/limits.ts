@@ -1,13 +1,13 @@
 import { eq, sql } from 'drizzle-orm';
-import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Db } from '@/server/db/client';
 import { accounts, categories, spendingLimits } from '@/server/db/schema';
 import { today as getToday } from '@/server/domain/dates';
 import type { LimitPeriod, PaymentMethod } from '@/server/domain/enums';
 import { PAYMENT_METHOD_LABELS } from '@/server/domain/labels';
-import { buildLimitActionUrl, getLimitPeriodRange, getSpentRows } from '@/server/limits/engine';
+import { getSpentRows } from '@/server/ledger';
+import { buildLimitActionUrl, getLimitPeriodRange } from '@/server/limits/engine';
 import { suggestBudgets } from '@/server/limits/suggest';
-import { spentForLimit, type SpentRow } from '@/server/limits/spent';
+import { limitPace, spentForLimit, type SpentRow } from '@/server/limits/spent';
 
 export type SpendingLimitRow = {
   id: string;
@@ -118,36 +118,18 @@ export async function getLimitsOverview(
 
     const status = limitStatus(spentPercent, limit.thresholds ?? undefined);
 
-    let paceStatus: 'on_track' | 'accelerated' | null = null;
-    let projectedExceedDays: number | null = null;
-
-    if (limit.notifyPace && limit.isActive) {
-      if (spentPercent >= 100) {
-        paceStatus = null;
-      } else {
-        const D = differenceInCalendarDays(parseISO(range.to), parseISO(range.from)) + 1;
-        const dRaw = differenceInCalendarDays(parseISO(refDate), parseISO(range.from)) + 1;
-        const d = Math.max(1, Math.min(D, dRaw));
-        const p = d / D;
-
-        if (p >= 0.25 && spentCents > 0) {
-          const projectedTotal = Math.round((spentCents / d) * D);
-          if (projectedTotal > limit.amountCents) {
-            const dEstouro = Math.ceil((limit.amountCents * d) / spentCents);
-            if (dEstouro <= D) {
-              paceStatus = 'accelerated';
-              projectedExceedDays = Math.max(1, dEstouro - d);
-            } else {
-              paceStatus = 'on_track';
-            }
-          } else {
-            paceStatus = 'on_track';
-          }
-        } else {
-          paceStatus = 'on_track';
-        }
-      }
-    }
+    const pace = limitPace({
+      spentCents,
+      amountCents: limit.amountCents,
+      spentPercent,
+      from: range.from,
+      to: range.to,
+      today: refDate,
+      notifyPace: limit.notifyPace,
+      isActive: limit.isActive,
+    });
+    const paceStatus = pace.status;
+    const projectedExceedDays = pace.projectedExceedDays;
 
     const actionUrl = buildLimitActionUrl({
       from: range.from,

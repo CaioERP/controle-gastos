@@ -3,7 +3,7 @@ import type { Db } from '@/server/db/client';
 import { accounts, invoices, transactions } from '@/server/db/schema';
 import type { TxFilters } from '@/server/domain/filters';
 import { addMonthsISO, monthStart, today } from '@/server/domain/dates';
-import { txLive } from '@/server/ledger';
+import { joinLedger, txLive } from '@/server/ledger';
 
 export type FutureInstallmentMonth = {
   month: string;
@@ -34,15 +34,16 @@ export async function getFutureInstallments(
     sql`${monthExpr} <= ${maxMonth}`,
   ];
 
-  const rows = await db
-    .select({
-      month: monthExpr,
-      totalCents: sql<number>`coalesce(sum(abs(${transactions.amountCents})), 0)`,
-      count: sql<number>`count(${transactions.id})`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
+  const rows = await joinLedger(
+    db
+      .select({
+        month: monthExpr,
+        totalCents: sql<number>`coalesce(sum(abs(${transactions.amountCents})), 0)`,
+        count: sql<number>`count(${transactions.id})`,
+      })
+      .from(transactions)
+      .$dynamic(),
+  )
     .where(and(...conds.filter(Boolean)))
     .groupBy(monthExpr)
     .orderBy(asc(monthExpr));
