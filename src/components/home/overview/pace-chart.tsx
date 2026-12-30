@@ -50,7 +50,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
     },
     previousCents: {
       label: `Mês anterior (${prevMonthName})`,
-      color: '#9CA3AF',
+      color: 'var(--muted-foreground)',
     },
   } satisfies ChartConfig;
 
@@ -67,7 +67,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-56 w-full" data-sensitive-axis>
-          <LineChart data={pace.points} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+          <LineChart data={pace.points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border/40" />
             <XAxis
               dataKey="day"
@@ -80,6 +80,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
             <YAxis
               tickLine={false}
               axisLine={false}
+              width={72}
               tickFormatter={formatBRLCompact}
               fontSize={12}
               className="text-muted-foreground"
@@ -128,7 +129,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
               type="monotone"
               dataKey="previousCents"
               name={`Mês anterior (${prevMonthName})`}
-              stroke="#9CA3AF"
+              stroke="var(--muted-foreground)"
               strokeDasharray="4 4"
               strokeWidth={2}
               dot={false}

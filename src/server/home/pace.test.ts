@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPaceSeries } from './pace';
+import { buildPaceSeries, dailyAverageExpenseCents } from './pace';
 
 describe('buildPaceSeries', () => {
   it('repete o último acumulado anterior quando o mês atual tem 31 dias e o anterior tinha 30', () => {
@@ -89,5 +89,19 @@ describe('buildPaceSeries', () => {
     // Dia 3 soma gasto novo
     expect(day3?.currentCents).toBe(150);
     expect(day3?.previousCents).toBe(150);
+  });
+});
+
+describe('dailyAverageExpenseCents', () => {
+  it('calcula a média diária em centavos inteiros com os dias já passados', () => {
+    expect(dailyAverageExpenseCents(290000, '2026-12-01', '2026-12-31', '2026-12-29')).toBe(10000);
+    expect(dailyAverageExpenseCents(10000, '2026-12-01', '2026-12-31', '2026-12-03')).toBe(3333);
+    expect(dailyAverageExpenseCents(300000, '2026-11-01', '2026-11-30', '2026-12-29')).toBe(10000);
+    expect(dailyAverageExpenseCents(5000, '2026-12-29', '2026-12-29', '2026-12-29')).toBe(5000);
+  });
+
+  it('retorna null para período futuro ou de zero dias', () => {
+    expect(dailyAverageExpenseCents(10000, '2027-01-01', '2027-01-31', '2026-12-29')).toBeNull();
+    expect(dailyAverageExpenseCents(10000, '2026-12-10', '2026-12-05', '2026-12-29')).toBeNull();
   });
 });
