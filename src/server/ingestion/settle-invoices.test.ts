@@ -5,53 +5,99 @@ import type { Db } from '../db/client';
 import { accounts, institutions, invoices, transactions } from '../db/schema';
 import { seedBase } from '../db/seed';
 import { recalculateInvoices } from './invoices';
-import { findSettlement, settleInvoices, type CardMovement } from './settle-invoices';
+import {
+  matchSettlements,
+  nextClosingOf,
+  settleInvoices,
+  type CardMovement,
+  type Payment,
+  type UnpaidInvoice,
+} from './settle-invoices';
 import { transactionsChanged } from './transactions-changed';
 
-const invoice = { closingDate: '2026-03-10', dueDate: '2026-03-17', totalCents: 50000 };
-const payment = (date: string, amountCents: number): CardMovement => ({ date, amountCents, kind: 'invoice_payment' });
+const invoice: UnpaidInvoice = {
+  id: 'a',
+  accountId: 'card-a',
+  closingDate: '2026-03-10',
+  nextClosing: '2026-04-10',
+  dueDate: '2026-03-17',
+  totalCents: 50000,
+};
+const onCard = (date: string, amountCents: number, kind: CardMovement['kind'], extra = {}): CardMovement => ({
+  accountId: 'card-a',
+  invoiceId: null,
+  date,
+  amountCents,
+  kind,
+  ...extra,
+});
+const received = (date: string, amountCents: number) => onCard(date, amountCents, 'invoice_payment');
+const settle = (bank: Payment[], card: CardMovement[], inv = invoice) => matchSettlements([inv], [], bank, card).get('a');
 
-describe('findSettlement', () => {
+describe('matchSettlements', () => {
   it('aceita pagamento atrasado da conta corrente, até o fechamento seguinte', () => {
-    expect(findSettlement(invoice, [{ date: '2026-03-24', amountCents: 50000 }], [])).toEqual({
-      paidAt: '2026-03-24',
-      paidAmountCents: 50000,
-    });
-    expect(findSettlement(invoice, [{ date: '2026-04-10', amountCents: 50000 }], [])).not.toBeNull();
-    expect(findSettlement(invoice, [{ date: '2026-04-11', amountCents: 50000 }], [])).toBeNull();
-    expect(findSettlement(invoice, [{ date: '2026-03-10', amountCents: 50000 }], [])).toBeNull();
+    const paidOn = (date: string) => settle([{ date, amountCents: 50000 }], []);
+    expect(paidOn('2026-03-24')).toEqual({ paidAt: '2026-03-24', paidAmountCents: 50000 });
+    expect(paidOn('2026-04-10')).toBeDefined();
+    expect(paidOn('2026-04-11')).toBeUndefined();
+    expect(paidOn('2026-03-10')).toBeUndefined();
   });
 
   it('aceita só o "Pagamento recebido" do cartão, somando pagamentos em partes', () => {
-    expect(findSettlement(invoice, [], [payment('2026-03-17', 50000)])).toEqual({
-      paidAt: '2026-03-17',
-      paidAmountCents: 50000,
-    });
-    expect(findSettlement(invoice, [], [payment('2026-03-16', 20000)])).toBeNull();
-    expect(findSettlement(invoice, [], [payment('2026-03-18', 30000), payment('2026-03-16', 20000)])).toEqual({
+    expect(settle([], [received('2026-03-17', 50000)])).toEqual({ paidAt: '2026-03-17', paidAmountCents: 50000 });
+    expect(settle([], [received('2026-03-16', 20000)])).toBeUndefined();
+    expect(settle([], [received('2026-03-18', 30000), received('2026-03-16', 20000)])).toEqual({
       paidAt: '2026-03-18',
       paidAmountCents: 50000,
     });
   });
 
   it('desconta o estorno que entrou entre o fechamento e o pagamento', () => {
-    const withRefund = { closingDate: '2026-08-10', dueDate: '2026-08-17', totalCents: 80000 };
-    const refund: CardMovement = { date: '2026-08-13', amountCents: 5000, kind: 'refund' };
-    expect(findSettlement(withRefund, [{ date: '2026-08-25', amountCents: 75000 }], [refund])).toEqual({
-      paidAt: '2026-08-25',
-      paidAmountCents: 75000,
-    });
-    expect(findSettlement(withRefund, [], [refund, payment('2026-08-25', 75000)])).not.toBeNull();
-    expect(findSettlement(withRefund, [{ date: '2026-08-25', amountCents: 75000 }], [])).toBeNull();
+    const refund = onCard('2026-03-13', 5000, 'refund');
+    const bank = [{ date: '2026-03-25', amountCents: 45000 }];
+    expect(settle(bank, [refund])).toEqual({ paidAt: '2026-03-25', paidAmountCents: 45000 });
+    expect(settle([], [refund, received('2026-03-25', 45000)])).toBeDefined();
+    expect(settle(bank, [])).toBeUndefined();
+  });
+
+  it('não desconta estorno já somado na fatura nem o de compra nova cancelada', () => {
+    const bank = [{ date: '2026-03-25', amountCents: 20000 }];
+    expect(settle(bank, [onCard('2026-03-13', 30000, 'refund', { invoiceId: 'a' })])).toBeUndefined();
+    expect(
+      settle(bank, [onCard('2026-03-12', -30000, 'expense'), onCard('2026-03-13', 30000, 'refund')]),
+    ).toBeUndefined();
   });
 
   it('o par "saldo em atraso" / "crédito de atraso" não vale como pagamento nem como estorno', () => {
-    const rollover: CardMovement[] = [
-      { date: '2026-03-20', amountCents: 50000, kind: 'refund' },
-      { date: '2026-03-20', amountCents: -50000, kind: 'expense' },
-    ];
-    expect(findSettlement(invoice, [], rollover)).toBeNull();
-    expect(findSettlement(invoice, [], [...rollover, payment('2026-03-24', 5000)])).toBeNull();
+    const rollover = [onCard('2026-03-20', 50000, 'refund'), onCard('2026-03-20', -50000, 'expense')];
+    expect(settle([], rollover)).toBeUndefined();
+    expect(settle([], [...rollover, received('2026-03-24', 5000)])).toBeUndefined();
+  });
+
+  it('o pagamento de um cartão não quita a fatura de mesmo valor de outro', () => {
+    const other: UnpaidInvoice = {
+      ...invoice,
+      id: 'b',
+      accountId: 'card-b',
+      closingDate: '2026-03-08',
+      nextClosing: '2026-04-08',
+      dueDate: '2026-03-15',
+    };
+    const bank = [{ date: '2026-03-17', amountCents: 50000 }];
+    // Com recebimento no cartão A (um dia depois), a saída da conta é dele
+    expect([...matchSettlements([other, invoice], [], bank, [received('2026-03-18', 50000)]).keys()]).toEqual(['a']);
+    // Sem recebimento, vale o vencimento mais próximo
+    expect([...matchSettlements([other, invoice], [], bank, []).keys()]).toEqual(['a']);
+    // Já usado numa fatura paga antes, com um dia de diferença
+    expect(matchSettlements([other], [{ date: '2026-03-18', amountCents: 50000 }], bank, []).size).toBe(0);
+  });
+});
+
+describe('nextClosingOf', () => {
+  it('usa a próxima fatura do cartão e, sem ela, um mês depois', () => {
+    expect(nextClosingOf('2026-03-10', ['2026-05-10', '2026-04-08', '2026-03-10'])).toBe('2026-04-08');
+    expect(nextClosingOf('2026-03-10', ['2026-06-10'])).toBe('2026-04-10');
+    expect(nextClosingOf('2026-02-28', [])).toBe('2026-03-31');
   });
 });
 
@@ -74,14 +120,14 @@ describe('settleInvoices', () => {
     const { checking, card } = await setup(db);
     const [otherCard] = await db
       .insert(accounts)
-      .values({ institutionId: card.institutionId, type: 'credit_card', name: 'Outro Cartão', closingDay: 10, dueDay: 18 })
+      .values({ institutionId: card.institutionId, type: 'credit_card', name: 'Outro Cartão', closingDay: 10, dueDay: 5 })
       .returning();
     const base = { referenceMonth: '2026-03-01', closingDate: '2026-03-10', totalCents: 50000, externalId: null };
     const [late, other] = await db
       .insert(invoices)
       .values([
         { ...base, accountId: card.id, dueDate: '2026-03-17', status: 'overdue' as const },
-        { ...base, accountId: otherCard!.id, dueDate: '2026-03-18', status: 'overdue' as const },
+        { ...base, accountId: otherCard!.id, dueDate: '2026-04-05', status: 'overdue' as const },
       ])
       .returning();
     await db.insert(transactions).values({
