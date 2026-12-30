@@ -120,7 +120,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
   - linha inteira clicável via `::after` e descrição em até 2 linhas no celular; lançamento sem categoria no celular abre o seletor de categoria ao tocar na linha, com botão "Detalhes" de 44 px ao lado (M2-03);
   - detalhe em Sheet: editar categoria, descrição, natureza (trocar para natureza incompatível limpa a categoria e abre revisão quando aplicável), forma, notas e etiquetas; dividir (split); ver as fontes;
   - recategorizar em linha (só esta, as parecidas ou criar regra);
-  - exportar CSV (`/transacoes/exportar`) e lançamento manual (no celular, botões de 44 × 44 px fixos no cabeçalho);
+  - exportar CSV (`/transacoes/exportar`) e lançamento manual (no celular, botões de 44 × 44 px fixos no cabeçalho); na edição do manual, o valor digitado é positivo e o sinal vem da natureza (`manualAmountCents`): transferência e demais naturezas sem sentido fixo mantêm o sinal que tinham;
   - chip do estabelecimento quando há `estab`.
 - **Dados:** `queries/transactions.ts` (`listTransactions`, `countTransactions`, `getReviewCount`), `queries/summary.ts`, `queries/transaction-detail.ts`, `queries/export-csv.ts` e `queries/merchant-history.ts` (`getMerchantNames`).
 - **Escrita:** `transacoes/actions.ts` → `commands/transactions.ts` (`recategorize`, `updateTransaction`, `markReviewed`), `commands/split.ts` e `commands/manual.ts`.

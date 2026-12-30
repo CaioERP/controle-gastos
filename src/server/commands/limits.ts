@@ -98,7 +98,7 @@ export async function upsertSpendingLimit(
           existing.period !== data.period;
 
         if (criteriaChanged) {
-          await rearmLimit(tx as unknown as Db, updated!.id, opts);
+          await rearmLimit(tx, updated!.id, opts);
         }
 
         return updated!.id;

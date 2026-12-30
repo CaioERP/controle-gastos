@@ -28,7 +28,7 @@ import {
 import { TagPicker, nextTagColor } from './tag-picker';
 import { TransactionDetailInfo } from './transaction-detail-info';
 import { SplitDialog } from './split-dialog';
-import { buildEditPatch } from './tx-utils';
+import { buildEditPatch, categoryKindFor, manualAmountCents } from './tx-utils';
 
 type TransactionSheetProps = {
   tx: Tx | null;
@@ -144,7 +144,7 @@ function SheetBody({
         toast.error('Informe um valor válido maior que zero');
         return;
       }
-      manualTargetCents = kind === 'expense' ? -parsed : parsed;
+      manualTargetCents = manualAmountCents(kind, parsed, tx.amountCents);
       manualDateChanged = date !== tx.date;
       manualAmountChanged = manualTargetCents !== tx.amountCents;
     }
@@ -157,6 +157,17 @@ function SheetBody({
     }
 
     startSave(async () => {
+      let categoryCleared = false;
+      if (Object.keys(patch).length > 0) {
+        const res = await updateTransactionAction({ transactionId: tx.id, patch });
+        if (!res.ok) {
+          toast.error(res.error.message);
+          return;
+        }
+        categoryCleared = res.data.categoryCleared;
+      }
+
+      // Depois da natureza: o comando confere o sinal do valor com a natureza já gravada.
       if (isManual && (manualDateChanged || manualAmountChanged)) {
         const manualRes = await updateManualTransactionAction({
           transactionId: tx.id,
@@ -171,16 +182,6 @@ function SheetBody({
         }
       }
 
-      let categoryCleared = false;
-      if (Object.keys(patch).length > 0) {
-        const res = await updateTransactionAction({ transactionId: tx.id, patch });
-        if (!res.ok) {
-          toast.error(res.error.message);
-          return;
-        }
-        categoryCleared = res.data.categoryCleared;
-      }
-
       const changes: Partial<Tx> = {};
       if (patch.description !== undefined) changes.description = patch.description;
       if (patch.kind !== undefined) changes.kind = patch.kind;
@@ -191,6 +192,9 @@ function SheetBody({
         changes.category = null;
         changes.categorySource = 'default';
         changes.categoryConfidence = null;
+      }
+      if (patch.kind !== undefined && (categoryCleared || !tx.category)) {
+        changes.needsReview = categoryKindFor(patch.kind) !== null;
       }
       if (manualDateChanged) changes.date = date;
       if (manualAmountChanged) changes.amountCents = manualTargetCents;
