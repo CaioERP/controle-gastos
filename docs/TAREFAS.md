@@ -300,6 +300,6 @@ Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir d
 - [M3-01] 🟢 dia de fechamento/vencimento ajustado à mão antes da migration 0008 não está marcado como escolha do usuário, e salvar um dia igual ao atual não o fixa; `removeOrphanProjections` descarta a categoria corrigida à mão numa parcela prevista quando a pendente some e volta; pendente muito antiga alarga a busca até 365 dias; alguns testes novos passariam também sem a correção — Revisor, 2026-12-30
 - [M3-03] 🟢 desligar e religar o aviso de ritmo no mesmo período não avisa de novo; editar a meta só reavalia na próxima mudança de lançamento ou no job de 12 h; meta movida ao arquivar a categoria mantém o nome antigo; faltam testes do rearme com `notifyPace` desligado e com limiares editados — Revisor, 2026-12-30
 - [M3-03] 🟢 no celular, o detalhe da conexão corta "Expira em 90 dias" e "Operando normalmente" com reticências — Orquestrador, 2026-12-30
-- [faturas] Fatura paga continuava como vencida: correção no PR #124, espera autorização de merge — Orquestrador, 2026-12-30
+- ~~[faturas] Fatura paga continuava como vencida — Orquestrador, 2026-12-30~~ — resolvido no PR #124, 2026-12-30
 - [faturas] 🟢 aviso do Início escolhe a próxima fatura (`pickOpenInvoice`) e esconde uma vencida de verdade quando a seguinte já existe — Orquestrador, 2026-12-30
 - [faturas] 🟢 mudar a natureza de um pagamento de fatura, ou apagar um pagamento manual, não desfaz a quitação da fatura — Revisor, 2026-12-30
