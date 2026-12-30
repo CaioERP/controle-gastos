@@ -146,6 +146,25 @@ export async function setSpendingLimitActive(
   try {
     const data = setSpendingLimitActiveInput.parse(input);
 
+    if (data.isActive) {
+      const [limit] = await db
+        .select({ id: spendingLimits.id, categoryId: spendingLimits.categoryId })
+        .from(spendingLimits)
+        .where(eq(spendingLimits.id, data.id));
+      if (!limit) {
+        throw new CommandError('NOT_FOUND', 'Limite de gastos não encontrado');
+      }
+      if (limit.categoryId) {
+        const [cat] = await db
+          .select({ archived: categories.archived })
+          .from(categories)
+          .where(eq(categories.id, limit.categoryId));
+        if (cat?.archived) {
+          throw new CommandError('VALIDATION', 'Categoria está arquivada');
+        }
+      }
+    }
+
     const updated = await db
       .update(spendingLimits)
       .set({
