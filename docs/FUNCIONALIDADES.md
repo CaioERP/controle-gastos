@@ -2,13 +2,13 @@
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
 > **Atualizado em:** 2026-12-29 (melhorias de código M1 e de design M2-01 a M2-04).
-> **Quem atualiza:** o coordenador, a cada rodada mesclada. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
+> **Quem atualiza:** quem faz o merge. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
 - [`PLANO.md`](./PLANO.md): regras de negócio R1–R12;
 - [`CONTRATOS.md`](./CONTRATOS.md): schema, enums e assinaturas;
 - [`TAREFAS.md`](./TAREFAS.md): status;
-- [`COORDENACAO.md`](./COORDENACAO.md): como rodar uma rodada e revisar.
+- [`REVISAO.md`](./REVISAO.md): checklist de revisão.
 
 ---
 

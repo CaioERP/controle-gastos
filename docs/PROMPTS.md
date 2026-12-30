@@ -32,10 +32,9 @@
 | 19 | Agente B | B6-13 a B6-21 (Fase 6.2, refinamento visual do site inteiro + histórico por estabelecimento + resposta imediata) | nenhum para a B6-13; as outras esperam a B6-13; a B6-15 espera também a A6-06 | 20 |
 | 20 | Agente A | A6-06 a A6-11 (Fase 6.2, fortalecer o backend + leituras mais rápidas) | nenhum | 19 |
 
-| C | Coordenador (conversa nova) | Assumir a coordenação: revisar, integrar, planejar a próxima rodada | nenhum | A e B |
 | A/B | Agente A ou B (conversa nova) | Continuar uma tarefa já reservada ou pegar a próxima livre | spec da tarefa pronta | o outro agente |
 
-> **Ordem atual (2026-11-28):** Fase 6.2 concluída (B6-21 mesclada no PR #104). O coordenador detalhou e implementou o deploy (P5-00 + A5-01 + A5-02) num PR só, o #106, em revisão; por isso os prompts 12 e 13 não são mais usados. Do prompt 14 sobra a B5-02 (CI), depois da H-06. Situação completa em `COORDENACAO.md` §8. Para abrir conversas novas, use os prompts da seção "Conversa nova" no fim deste arquivo.
+> **Ordem atual (2026-11-28):** Fase 6.2 concluída (B6-21 mesclada no PR #104). O coordenador detalhou e implementou o deploy (P5-00 + A5-01 + A5-02) num PR só, o #106, em revisão; por isso os prompts 12 e 13 não são mais usados. Do prompt 14 sobra a B5-02 (CI), depois da H-06. Situação atual em `TAREFAS.md`. Para abrir conversas novas, use os prompts da seção "Conversa nova" no fim deste arquivo.
 
 ---
 
@@ -797,30 +796,6 @@ o resultado do npm run check e os desvios.
 ```
 
 ---
-
-## Conversa nova — Coordenador
-
-Use quando a conversa do coordenador ficar grande demais. Não precisa de nenhum histórico: tudo está nos documentos.
-
-```text
-Você é o coordenador e revisor do projeto controle-gastos (finanças pessoais, um usuário só).
-Trabalhe em C:\Users\Usuário\Documents\Caio\projects\controle-gastos, a única pasta do projeto,
-na branch main. Responda em português, curto, explicando o efeito para o usuário.
-
-Leia, nesta ordem: docs/COORDENACAO.md (seu papel, preferências do usuário, checklist de revisão,
-integração, merge e onde paramos), docs/FUNCIONALIDADES.md (o que já existe), AGENTS.md,
-docs/TAREFAS.md e, conforme a necessidade, docs/PLANO.md e docs/CONTRATOS.md.
-
-Depois:
-1. git pull --ff-only na main e gh pr list: diga quais PRs estão abertos e o estado do quadro.
-2. Se houver PR aberto, revise pelo checklist (§4), corrija bugs 🔴/🟠 na própria branch,
-   comente no PR, integre num worktree temporário (§5) e só então peça autorização para o merge.
-3. Se não houver, proponha a próxima rodada a partir de COORDENACAO.md §8 e espere a decisão.
-
-Regras: não dispare subagentes para implementar (escreva a spec e me entregue o prompt); merge só
-com a minha autorização explícita, a cada rodada; nunca force push na main, --no-verify ou edição do
-eslint.config.mjs; depois de cada merge, atualize TAREFAS.md e docs/FUNCIONALIDADES.md.
-```
 
 ## Conversa nova — Agente A ou B
 

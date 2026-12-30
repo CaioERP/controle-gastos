@@ -15,7 +15,7 @@ Leia nesta ordem e **não pule**:
 4. `docs/FUNCIONALIDADES.md` — o que já está pronto: telas, parâmetros de URL, onde fica cada coisa e as pegadinhas conhecidas
 5. O arquivo da sua tarefa em `docs/tarefas/` — especificação passo a passo
 
-Coordenador/revisor (planeja rodadas, revisa e faz merge): leia também `docs/COORDENACAO.md`.
+Quem revisa PRs: use o checklist de `docs/REVISAO.md`.
 
 Se a especificação da tarefa contradiz `CONTRATOS.md` ou `PLANO.md`, **pare** e registre em `docs/TAREFAS.md` → *Pendências de coordenação*. Não escolha sozinho.
 
