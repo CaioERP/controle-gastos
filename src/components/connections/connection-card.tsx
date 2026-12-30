@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ReconnectButton } from '@/components/connections/reconnect-button';
 import { triggerSyncAction } from '@/app/(app)/conexoes/actions';
 import { CONNECTION_STATUS_LABELS } from '@/server/domain/labels';
-import { formatDateBR } from '@/server/domain/dates';
+import { formatDateBR, toISODateBR } from '@/server/domain/dates';
 import type { ConnectionRow } from '@/server/queries/connections';
 import { differenceInDays, formatDistanceToNow, isValid } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -141,7 +141,7 @@ export function ConnectionCard({ connection }: ConnectionCardProps) {
         {isConsentExpiringSoon && connection.consentExpiresAt && (
           <div className="flex items-start gap-1.5 p-2 rounded-md bg-warning/10 text-warning text-[11px]">
             <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-            <span>Consentimento expira em {formatDateBR(new Date(connection.consentExpiresAt).toISOString().slice(0, 10))}.</span>
+            <span>Consentimento expira em {formatDateBR(toISODateBR(connection.consentExpiresAt))}.</span>
           </div>
         )}
       </div>

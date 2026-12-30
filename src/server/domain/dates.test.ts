@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysISO, addMonthsISO, formatDateBR, formatMonthBR, monthEnd, monthStart, today } from './dates';
+import { addDaysISO, addMonthsISO, formatDateBR, formatMonthBR, monthEnd, monthStart, today, toISODateBR } from './dates';
 
 describe('dates', () => {
   it('calcula fim de mês corretamente, inclusive bissexto', () => {
@@ -26,5 +26,10 @@ describe('dates', () => {
 
   it('retorna data de hoje em formato YYYY-MM-DD', () => {
     expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('converte timestamp UTC para o dia em America/Sao_Paulo', () => {
+    expect(toISODateBR('2026-10-21T01:32:05.000Z')).toBe('2026-10-20');
+    expect(toISODateBR(new Date('2026-10-21T01:32:05.000Z'))).toBe('2026-10-20');
   });
 });

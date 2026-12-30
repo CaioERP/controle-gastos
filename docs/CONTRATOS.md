@@ -732,7 +732,7 @@ type RuleInput = {
 | `enums.ts` | enums e tipos (§3) |
 | `labels.ts` | `KIND_LABELS`, `PAYMENT_METHOD_LABELS`, `ACCOUNT_TYPE_LABELS`, `INVOICE_STATUS_LABELS`, `CONNECTION_STATUS_LABELS`, `ASSET_CLASS_LABELS`, `INVESTMENT_INDEXER_LABELS`, `INVESTMENT_TX_TYPE_LABELS`, `BENCHMARK_LABELS`, `LIMIT_PERIOD_LABELS`, `RECURRENCE_FREQUENCY_LABELS`, `NOTIFICATION_TYPE_LABELS` (pt-BR) |
 | `money.ts` | `toCents(value)`, `formatBRL(cents)`, `sumCents(values)` |
-| `dates.ts` | `TZ`, `today()`, `monthStart(d)`, `monthEnd(d)`, `addMonthsISO(d, n)`, `addDaysISO(d, n)`, `formatDateBR(d)`, `formatMonthBR(d)` |
+| `dates.ts` | `TZ`, `today()`, `toISODateBR(d)`, `monthStart(d)`, `monthEnd(d)`, `addMonthsISO(d, n)`, `addDaysISO(d, n)`, `formatDateBR(d)`, `formatMonthBR(d)` |
 | `invoice-cycle.ts` | `getInvoiceCycle(date, closingDay, dueDay)` → `{ referenceMonth, closingDate, dueDate }` |
 | `filters.ts` | `Dimension`, `TxFilters`, `txFiltersSchema`, `defaultFilters()` |
 | `errors.ts` | `CommandError`, `toCommandError(e)` |
