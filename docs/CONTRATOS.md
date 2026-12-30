@@ -775,3 +775,4 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 | 2026-10-24 | Agente B | B6-20 | Índice `transactions_merchant_idx` em `transactions(merchant_id)` (migration 0007) e campo `merchantIds` no `txFiltersSchema` (aditivo) |
 | 2026-10-24 | Agente A | A6-09 | Comandos `setSpendingLimitActive` e `setRecurrenceStatus` para alternar status sem remontar upsert |
 | 2026-10-24 | Agente A | A6-10 | Utilitário `src/server/log.ts` com `logServerError`, `logServerWarn` e `redact` |
+| 2026-12-30 | Implementador | M3-03 | `upsertSpendingLimit` aceita `opts?: { today?: string }`, `updateTransaction` devolve `{ categoryCleared: boolean }`, e `toISODateBR(d)` adicionado em `domain/dates.ts` |

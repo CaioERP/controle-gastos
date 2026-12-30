@@ -118,7 +118,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
   - busca e filtros numa linha (no celular, busca e botão "Filtros" com 44 px; chips só aparecem com filtro ou período ativo, M2-03);
   - resumo de saídas, entradas e sobra (`TransactionsSummary` oculta o contador de revisão no celular); "Carregar mais" (100 por página);
   - linha inteira clicável via `::after` e descrição em até 2 linhas no celular; lançamento sem categoria no celular abre o seletor de categoria ao tocar na linha, com botão "Detalhes" de 44 px ao lado (M2-03);
-  - detalhe em Sheet: editar categoria, descrição, natureza, forma, notas e etiquetas; dividir (split); ver as fontes;
+  - detalhe em Sheet: editar categoria, descrição, natureza (trocar para natureza incompatível limpa a categoria e abre revisão quando aplicável), forma, notas e etiquetas; dividir (split); ver as fontes;
   - recategorizar em linha (só esta, as parecidas ou criar regra);
   - exportar CSV (`/transacoes/exportar`) e lançamento manual (no celular, botões de 44 × 44 px fixos no cabeçalho);
   - chip do estabelecimento quando há `estab`.
@@ -180,7 +180,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
   - faixa de 4 números (`LimitsSummaryCards`) em caixa normal mantendo os `data-testid`;
   - sugestões de orçamento pela média de 3 meses ("Aplicar").
 - **Dados:** `queries/limits.ts` (`getLimitsOverview(db, refDate, { withSuggestions })`), com o gasto calculado em lote por `limits/engine.ts` (`getSpentRows`) + `limits/spent.ts` (`spentForLimit`). Esse cálculo tem de bater com `getLimitSpent`, usado pelo motor de alertas: conta fora dos totais só entra na meta da própria conta. O teste fica em `spent.test.ts`.
-- **Escrita:** `commands/limits.ts` (`upsertSpendingLimit`, `setSpendingLimitActive`, `deleteSpendingLimit`).
+- **Escrita:** `commands/limits.ts` (`upsertSpendingLimit`, `setSpendingLimitActive`, `deleteSpendingLimit`). Editar valor ou critérios da meta libera os limiares ainda não atingidos no período (`limits/rearm.ts`), renomeando o `fingerprint` da notificação antiga para voltar a avisar se estourar de novo.
 - **e2e:** `limites.spec.ts`.
 
 ### Assinaturas — `/assinaturas`
@@ -190,7 +190,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 - **e2e:** `assinaturas.spec.ts`.
 
 ### Projeção — `/projecao`
-- **O que faz:** saldo projetado para os próximos meses (recorrências, faturas e parcelas), com o menor saldo previsto.
+- **O que faz:** saldo projetado para os próximos meses (recorrências, faturas e parcelas de contas nos totais, além de recorrências sem conta), com o menor saldo previsto.
 - **Dados:** `queries/cashflow.ts` → `cashflow/projection.ts`.
 - **e2e:** `projecao.spec.ts`.
 
@@ -212,7 +212,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 ### Categorias e regras — `/categorias`
 - **O que faz:** abas `aba=categorias|regras|estabelecimentos` e busca `q`.
-  - **Categorias:** árvore de 2 níveis com cor e ícone; arquivar redireciona as regras e a memória.
+  - **Categorias:** árvore de 2 níveis com cor e ícone; arquivar redireciona as regras, a memória e as metas de gasto para o destino (mantendo só uma ativa por combinação equivalente; sem destino, desativa as metas).
   - **Regras:** contém, começa com, igual; com prévia "casaria com N"; prioridade.
   - **Estabelecimentos:** categoria padrão.
 - **Dados:** `queries/catalog.ts` e `queries/rule-preview.ts`.
@@ -220,7 +220,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 - **e2e:** `categorias.spec.ts`.
 
 ### Conexões — `/conexoes` e `/conexoes/[id]`
-- **O que faz:** conectar banco pelo widget do Pluggy (`/api/pluggy/connect-token`), status, "Sincronizar agora", histórico de `sync_runs` e saúde da conexão (consentimento, erros).
+- **O que faz:** conectar banco pelo widget do Pluggy (`/api/pluggy/connect-token`), status, "Sincronizar agora", histórico de `sync_runs` e saúde da conexão (consentimento e gráfico diário no fuso de São Paulo).
 - **Dados:** `queries/connections.ts`.
 - **Escrita:** `commands/connections.ts` e `commands/sync.ts`.
 - **e2e:** `conexoes-saude.spec.ts`.

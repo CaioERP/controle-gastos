@@ -37,7 +37,7 @@ Nenhuma instituição é fixa no código: todas são **cadastro**. Adicionar o I
 
 | Tema | Escolha | Motivo |
 |---|---|---|
-| Linguagem / framework | **TypeScript + Next.js** (App Router) | Front e back no mesmo projeto, Server Actions, deploy nativo na Vercel |
+| Linguagem / framework | **TypeScript + Next.js** (App Router) | Front e back no mesmo projeto, Server Actions |
 | Banco de dados | **PostgreSQL + Drizzle ORM** | Tipado, migrations versionadas |
 | Banco de desenvolvimento | **PGlite** (Postgres embutido, arquivo em `.data/`) | Zero instalação (Docker não está instalado na máquina) e mesmo dialeto SQL da produção |
 | Banco do app em uso | **PostgreSQL 16** instalado no PC | Já estava instalado, aceita vários processos e permite backup com o app no ar. Substitui o Supabase (2026-12-29) |
