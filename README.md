@@ -106,7 +106,7 @@ O projeto foi desenvolvido com agentes de IA trabalhando em paralelo; os documen
 | [`docs/tarefas/`](docs/tarefas/) | Especificação passo a passo de cada tarefa |
 | [`docs/MELHORIAS.md`](docs/MELHORIAS.md) | Ideias futuras com custo, esforço e pré-requisitos |
 | [`docs/PROMPTS.md`](docs/PROMPTS.md) | Prompts de cada rodada e para abrir uma conversa nova |
-| [`docs/COORDENACAO.md`](docs/COORDENACAO.md) | Como planejar rodadas, revisar e integrar os PRs |
+| [`docs/REVISAO.md`](docs/REVISAO.md) | Checklist de revisão dos PRs |
 | [`AGENTS.md`](AGENTS.md) | Regras de trabalho para os agentes de IA |
 
 ## Licença
