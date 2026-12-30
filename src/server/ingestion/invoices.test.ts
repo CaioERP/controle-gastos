@@ -12,11 +12,13 @@ import {
 
 describe('computeInvoiceStatus (A1-04)', () => {
   it('retorna os 4 status possíveis conforme fechamento, vencimento e pagamento', () => {
-    const base = { closingDate: '2026-10-10', dueDate: '2026-10-17', paidAt: null };
+    const base = { closingDate: '2026-10-10', dueDate: '2026-10-17', paidAt: null, totalCents: 1000 };
     expect(computeInvoiceStatus(base, '2026-10-10')).toBe('open');
     expect(computeInvoiceStatus(base, '2026-10-15')).toBe('closed');
     expect(computeInvoiceStatus(base, '2026-10-18')).toBe('overdue');
     expect(computeInvoiceStatus({ ...base, paidAt: '2026-10-16' }, '2026-10-25')).toBe('paid');
+    expect(computeInvoiceStatus({ ...base, totalCents: 0 }, '2026-10-10')).toBe('open');
+    expect(computeInvoiceStatus({ ...base, totalCents: 0 }, '2026-10-18')).toBe('paid');
   });
 });
 

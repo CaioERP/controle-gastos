@@ -10,10 +10,12 @@ import { onePerTransaction } from './source-raw';
 import type { RawInvoice } from './types';
 
 export function computeInvoiceStatus(
-  i: { closingDate: string; dueDate: string; paidAt: string | null },
+  i: { closingDate: string; dueDate: string; paidAt: string | null; totalCents: number },
   today: string,
 ): InvoiceStatus {
   if (i.paidAt) return 'paid';
+  // Fechou sem nada a pagar: nunca haverá pagamento que a quite
+  if (today > i.closingDate && i.totalCents <= 0) return 'paid';
   if (today > i.dueDate) return 'overdue';
   if (today > i.closingDate) return 'closed';
   return 'open';
@@ -122,7 +124,7 @@ export async function upsertInvoicesFromSource(
       .where(and(eq(invoices.accountId, accountId), eq(invoices.referenceMonth, referenceMonth)));
 
     const status = computeInvoiceStatus(
-      { closingDate, dueDate: bill.dueDate, paidAt: existing?.paidAt ?? null },
+      { closingDate, dueDate: bill.dueDate, paidAt: existing?.paidAt ?? null, totalCents: bill.totalCents },
       todayStr,
     );
 
@@ -265,7 +267,7 @@ export async function assignInvoices(
 
         if (!inv) {
           const status = computeInvoiceStatus(
-            { closingDate: cycle.closingDate, dueDate: cycle.dueDate, paidAt: null },
+            { closingDate: cycle.closingDate, dueDate: cycle.dueDate, paidAt: null, totalCents: 0 },
             todayStr,
           );
           const [created] = await db
@@ -286,7 +288,12 @@ export async function assignInvoices(
           (inv.closingDate !== cycle.closingDate || inv.dueDate !== cycle.dueDate)
         ) {
           const status = computeInvoiceStatus(
-            { closingDate: cycle.closingDate, dueDate: cycle.dueDate, paidAt: inv.paidAt },
+            {
+              closingDate: cycle.closingDate,
+              dueDate: cycle.dueDate,
+              paidAt: inv.paidAt,
+              totalCents: inv.totalCents,
+            },
             todayStr,
           );
           const [updated] = await db
@@ -354,13 +361,13 @@ export async function recalculateInvoices(
   }
 
   for (const inv of invRows) {
-    const nextStatus = computeInvoiceStatus(
-      { closingDate: inv.closingDate, dueDate: inv.dueDate, paidAt: inv.paidAt },
-      todayStr,
-    );
     const sumAmount = sumByInvoice.get(inv.id) ?? 0;
     const computedTotal = -sumAmount || 0;
     const nextTotal = inv.externalId !== null ? inv.totalCents : computedTotal;
+    const nextStatus = computeInvoiceStatus(
+      { closingDate: inv.closingDate, dueDate: inv.dueDate, paidAt: inv.paidAt, totalCents: nextTotal },
+      todayStr,
+    );
 
     if (inv.status !== nextStatus || inv.totalCents !== nextTotal) {
       await db

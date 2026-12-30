@@ -7,6 +7,7 @@ import { invoices, syncRuns } from '@/server/db/schema';
 import { today } from '@/server/domain/dates';
 import { checkConnectionsLifecycle } from '@/server/ingestion/connection-lifecycle';
 import { computeInvoiceStatus } from '@/server/ingestion/invoices';
+import { settleInvoices } from '@/server/ingestion/settle-invoices';
 import { captureNetWorthSnapshot } from '@/server/investments/net-worth';
 import { updateMarketPricesAndBenchmarks } from '@/server/investments/update-prices';
 import { sendPendingPush } from '@/server/push/send';
@@ -48,6 +49,7 @@ export const JOBS: JobDef[] = [
           closingDate: invoices.closingDate,
           dueDate: invoices.dueDate,
           paidAt: invoices.paidAt,
+          totalCents: invoices.totalCents,
           status: invoices.status,
         })
         .from(invoices)
@@ -61,6 +63,7 @@ export const JOBS: JobDef[] = [
             closingDate: inv.closingDate,
             dueDate: inv.dueDate,
             paidAt: inv.paidAt,
+            totalCents: inv.totalCents,
           },
           todayStr,
         );
@@ -72,7 +75,8 @@ export const JOBS: JobDef[] = [
           updated++;
         }
       }
-      return { checked: unpaid.length, updated };
+      const settled = await settleInvoices(db, todayStr);
+      return { checked: unpaid.length, updated, settled };
     },
   },
   {
