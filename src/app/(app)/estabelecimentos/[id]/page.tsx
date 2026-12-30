@@ -128,7 +128,7 @@ export default async function MerchantDetailPage({ params }: Props) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Section title="Gasto por mês" description="Últimos 12 meses">
-            <div className="rounded-2xl border border-border/60 bg-card p-4">
+            <div className="rounded-xl border border-border/60 bg-card p-4">
               <MonthlySpendBars monthly={history.monthly} />
             </div>
           </Section>
@@ -136,7 +136,7 @@ export default async function MerchantDetailPage({ params }: Props) {
 
         <div className="lg:col-span-5">
           <Section title="Como você paga ali" description="Últimos 12 meses">
-            <div className="rounded-2xl border border-border/60 bg-card p-4 space-y-5">
+            <div className="rounded-xl border border-border/60 bg-card p-4 space-y-5">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                   Forma de pagamento

@@ -21,7 +21,7 @@ export default function TransacoesLoading() {
       </div>
 
       {/* Faixa de resumo */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden bg-border/60">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl overflow-hidden bg-border/60">
         <div className="bg-muted/40 p-4 space-y-2">
           <Skeleton className="h-3 w-16" />
           <Skeleton className="h-6 w-24" />
