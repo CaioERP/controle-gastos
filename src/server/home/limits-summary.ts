@@ -3,13 +3,16 @@ import type { Db } from '@/server/db/client';
 import { categories } from '@/server/db/schema';
 import { getLimitsOverview, type SpendingLimitRow } from '@/server/queries/limits';
 
+export type LimitStatus = ReturnType<typeof import('@/server/queries/limits').limitStatus>;
+
 export type MonthlyLimitsSummary = {
   budgetedCents: number; // soma dos tetos das metas consideradas
   spentCents: number; // soma do gasto dessas metas no mês
   spentPercent: number; // inteiro, ex.: 64
-  exceededCount: number; // metas consideradas com status 'exceeded'
-  considered: number; // quantas metas entraram na soma
-  critical: SpendingLimitRow[]; // até 3, maior spentPercent primeiro
+  worstStatus: LimitStatus; // pior status entre todas as metas mensais de categoria (antes da deduplicação)
+  exceededCount: number; // metas mensais de categoria com status 'exceeded' (antes da deduplicação)
+  considered: number; // quantas metas entraram na soma (após deduplicação mãe/filha)
+  critical: SpendingLimitRow[]; // até 3, maior spentPercent primeiro (antes da deduplicação)
 };
 
 export function dedupeParentChild<T extends { categoryId: string | null }>(
@@ -66,31 +69,40 @@ export async function getMonthlyLimitsSummary(
     catRows.map((r) => [r.id, r.parentId]),
   );
 
+  let worstStatus: LimitStatus = 'ok';
+  let exceededCount = 0;
+
+  for (const l of filtered) {
+    if (l.status === 'exceeded') {
+      exceededCount++;
+      worstStatus = 'exceeded';
+    } else if (l.status === 'warning' && worstStatus !== 'exceeded') {
+      worstStatus = 'warning';
+    }
+  }
+
+  const critical = [...filtered]
+    .sort((a, b) => b.spentPercent - a.spentPercent)
+    .slice(0, 3);
+
   const consideredLimits = dedupeParentChild(filtered, parentOf);
 
   let budgetedCents = 0;
   let spentCents = 0;
-  let exceededCount = 0;
 
   for (const l of consideredLimits) {
     budgetedCents += l.amountCents;
     spentCents += l.spentCents;
-    if (l.status === 'exceeded') {
-      exceededCount++;
-    }
   }
 
   const spentPercent =
     budgetedCents > 0 ? Math.round((spentCents * 100) / budgetedCents) : 0;
 
-  const critical = [...consideredLimits]
-    .sort((a, b) => b.spentPercent - a.spentPercent)
-    .slice(0, 3);
-
   return {
     budgetedCents,
     spentCents,
     spentPercent,
+    worstStatus,
     exceededCount,
     considered: consideredLimits.length,
     critical,
