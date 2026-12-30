@@ -27,13 +27,13 @@ export interface TransactionsChange {
 
 // `created` e `edited` pulam `installments` e `kind` porque o usuário escolheu a natureza (R9)
 const STEPS_BY_REASON: Record<TransactionsChangeReason, ReadonlySet<string>> = {
-  synced: new Set(['invoices', 'installments', 'kind', 'categorize', 'limits']),
-  imported: new Set(['invoices', 'installments', 'kind', 'categorize', 'limits']),
-  created: new Set(['invoices', 'categorize', 'limits']),
-  edited: new Set(['invoices', 'limits']),
-  removed: new Set(['invoices', 'limits']),
+  synced: new Set(['invoices', 'installments', 'kind', 'settle', 'categorize', 'limits']),
+  imported: new Set(['invoices', 'installments', 'kind', 'settle', 'categorize', 'limits']),
+  created: new Set(['invoices', 'settle', 'categorize', 'limits']),
+  edited: new Set(['invoices', 'settle', 'limits']),
+  removed: new Set(['invoices', 'settle', 'limits']),
   recategorized: new Set(['limits']),
-  cycle: new Set(['invoices', 'limits']),
+  cycle: new Set(['invoices', 'settle', 'limits']),
 };
 
 /**

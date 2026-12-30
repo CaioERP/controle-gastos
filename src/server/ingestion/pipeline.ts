@@ -5,6 +5,7 @@ import { logServerError } from '@/server/log';
 import { runClassifyKindPipelineStep } from './classify-kind';
 import { runInstallmentsPipelineStep } from './installments';
 import { runInvoicesPipelineStep } from './invoices';
+import { settleInvoices } from './settle-invoices';
 import type { RawInvoice } from './types';
 
 export type PipelineStats = Record<string, number>;
@@ -24,7 +25,7 @@ export type PipelineStep = {
   run: (ctx: PipelineContext) => Promise<void>;
 };
 
-/** Ordem importa: faturas → parcelas → natureza → categorização. As tarefas A1-04..A1-07 acrescentam seus passos aqui. */
+/** Ordem importa: faturas → parcelas → natureza → quitação → categorização. As tarefas A1-04..A1-07 acrescentam seus passos aqui. */
 export const PIPELINE_STEPS: PipelineStep[] = [
   {
     name: 'invoices',
@@ -37,6 +38,13 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   {
     name: 'kind',
     run: runClassifyKindPipelineStep,
+  },
+  {
+    name: 'settle',
+    run: async (ctx) => {
+      const settled = await settleInvoices(ctx.db, ctx.today);
+      if (settled > 0) ctx.stats.invoicesPaid = (ctx.stats.invoicesPaid ?? 0) + settled;
+    },
   },
   {
     name: 'categorize',
