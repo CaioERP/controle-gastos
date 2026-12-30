@@ -303,3 +303,5 @@ Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir d
 - ~~[faturas] Fatura paga continuava como vencida — Orquestrador, 2026-12-30~~ — resolvido no PR #124, 2026-12-30
 - [faturas] 🟢 aviso do Início escolhe a próxima fatura (`pickOpenInvoice`) e esconde uma vencida de verdade quando a seguinte já existe — Orquestrador, 2026-12-30
 - [faturas] 🟢 mudar a natureza de um pagamento de fatura, ou apagar um pagamento manual, não desfaz a quitação da fatura — Revisor, 2026-12-30
+- [ingestão] 🟢 previstas criadas a partir da 1ª parcela repetem os centavos do arredondamento; se a 1ª, ainda pendente, sumir antes da 2ª chegar, a 2ª abre outro grupo. `stripInstallmentMarker` só reconhece o marcador colado com zero à esquerda (`02/08`) — Revisor, 2026-12-30
+- [ingestão] 🟢 pareamento de transferências casa só por valor e data: um Pix enviado a uma pessoa pode ser pareado com um Pix recebido de outra, e os dois somem dos totais — Orquestrador, 2026-12-30
