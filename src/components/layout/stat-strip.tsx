@@ -20,9 +20,9 @@ const MD_COLS: Record<number, string> = {
 
 const TONE_CLASSES: Record<NonNullable<StatItem['tone']>, string> = {
   default: 'text-foreground',
-  positive: 'text-emerald-700 dark:text-emerald-400',
-  warning: 'text-amber-700 dark:text-amber-400',
-  negative: 'text-red-700 dark:text-red-400',
+  positive: 'text-positive',
+  warning: 'text-warning',
+  negative: 'text-negative',
   flow: 'text-foreground',
 };
 
@@ -32,7 +32,7 @@ export function StatStrip({ items, className }: { items: StatItem[]; className?:
   return (
     <div
       className={cn(
-        'grid grid-cols-2 gap-px rounded-2xl overflow-hidden bg-border/60',
+        'grid grid-cols-2 gap-px rounded-xl overflow-hidden bg-border/60',
         mdColsClass,
         className,
       )}

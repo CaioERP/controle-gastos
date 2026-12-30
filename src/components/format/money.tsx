@@ -52,15 +52,15 @@ export function Money({
   if (colored) {
     if (tone === 'flow') {
       colorClass = isPositive
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? 'text-positive'
         : isNegative
           ? ''
           : 'text-muted-foreground';
     } else {
       colorClass = isPositive
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? 'text-positive'
         : isNegative
-          ? 'text-red-600 dark:text-red-400'
+          ? 'text-negative'
           : 'text-muted-foreground';
     }
   }
