@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginIfNeeded } from './helpers/auth';
+import { waitForHydration } from './helpers/hydration';
 
 test.beforeEach(async ({ page }) => {
   await loginIfNeeded(page);
@@ -54,6 +55,8 @@ test.describe('Tela de faturas', () => {
       if ((await forecast.count()) === 0) continue;
       found = true;
       await expect(forecast.last()).toContainText('prevista');
+      // Ao hidratar, a faixa rola até a fatura selecionada; um clique antes disso pode cair fora do link
+      await waitForHydration(forecast.last());
       await forecast.last().click();
       await expect(page).toHaveURL(/fatura=\d{4}-\d{2}/);
       await expect(page.locator('[data-testid="invoice-chip"][aria-current="true"]')).toHaveAttribute(

@@ -18,7 +18,7 @@ Precisa do Node.js 20.9 ou mais novo (o projeto é desenvolvido no Node 24).
 ```bash
 git clone https://github.com/<seu-usuario>/controle-gastos.git   # depois de dar fork
 cd controle-gastos
-npm install
+npm ci
 cp .env.example .env.local
 ```
 
