@@ -40,6 +40,7 @@ import {
   TX_KINDS,
   TX_STATUSES,
 } from '../domain/enums';
+import type { AccountReserve } from '../domain/reserves';
 
 // ---------- enums ----------
 export const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES);
@@ -112,6 +113,7 @@ export const accounts = pgTable(
     currency: text('currency').notNull().default('BRL'),
     balanceCents: money('balance_cents').notNull().default(0),
     balanceUpdatedAt: tstz('balance_updated_at'),
+    reserves: jsonb('reserves').$type<AccountReserve[]>().notNull().default([]),
     creditLimitCents: money('credit_limit_cents'),
     availableLimitCents: money('available_limit_cents'),
     closingDay: smallint('closing_day'),

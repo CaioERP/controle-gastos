@@ -200,6 +200,7 @@ O código Drizzle completo está na tarefa F0-03 (`docs/tarefas/fase-0.md`).
 | currency | text | default `'BRL'` |
 | balance_cents | bigint | default 0; para cartão = fatura atual (negativo) |
 | balance_updated_at | timestamptz null | |
+| reserves | jsonb not null | caixinhas/cofrinhos da conta (`AccountReserve[]`: `externalId`, `name`, `amountCents`, `cdiBps`); default `[]`. Não está somado em `balance_cents` |
 | credit_limit_cents | bigint null | só cartão |
 | available_limit_cents | bigint null | só cartão |
 | closing_day / due_day | smallint null | só cartão |
@@ -421,7 +422,7 @@ Seed completo na tarefa F0-03.
 | Coluna | Tipo | Observação |
 |---|---|---|
 | date | date unique not null | `YYYY-MM-DD` |
-| cash_accounts_cents | bigint not null | default 0; soma dos saldos de contas líquidas (`checking`, `savings`, `wallet`, `benefit`) com `include_in_totals = true` |
+| cash_accounts_cents | bigint not null | default 0; soma dos saldos e das caixinhas (`accounts.reserves`) de contas líquidas (`checking`, `savings`, `wallet`, `benefit`) com `include_in_totals = true` |
 | investments_cents | bigint not null | default 0; soma de `holdings.current_value_cents` ativas de contas com `include_in_totals = true` |
 | open_invoices_cents | bigint not null | default 0; soma positiva das faturas não pagas (`closed`, `overdue` + fatura `open` atual) |
 | future_installments_cents | bigint not null | default 0; soma positiva das parcelas futuras (`projected`) de faturas posteriores à aberta atual |
@@ -737,6 +738,7 @@ type RuleInput = {
 | `invoice-cycle.ts` | `getInvoiceCycle(date, closingDay, dueDay)` → `{ referenceMonth, closingDate, dueDate }` |
 | `filters.ts` | `Dimension`, `TxFilters`, `txFiltersSchema`, `defaultFilters()` |
 | `errors.ts` | `CommandError`, `toCommandError(e)` |
+| `reserves.ts` | `AccountReserve`, `sumReservesCents(reserves)` |
 | `types.ts` | tipos das linhas do banco inferidos do schema (`Transaction`, `Account`, `Asset`, `Holding`, `InvestmentTransactionRow`, `AssetPrice`, `BenchmarkSeriesRow`, `NetWorthSnapshot`, `SpendingLimit`, `SpendingLimitDispatch`, `Recurrence`, `Notification`, `NotificationPreference`…) |
 
 Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em erro de regra de negócio e registra o campo em `user_edited_fields` quando a edição vem do usuário (R9).
@@ -779,3 +781,4 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 | 2026-12-30 | Implementador | M3-03 | `upsertSpendingLimit` aceita `opts?: { today?: string }`, `updateTransaction` devolve `{ categoryCleared: boolean }`, e `toISODateBR(d)` adicionado em `domain/dates.ts` |
 | 2026-12-30 | Implementador | M3-01 | Coluna `accounts.user_edited_fields` (R9 para `closingDay` e `dueDay`) e migration 0008 (aditivo) |
 | 2026-12-30 | Orquestrador | fix/ingestao | Migration 0009 (só dados): carga de `provider_category_map` com as categorias da Pluggy. Sem mudança de schema |
+| 2026-12-30 | Orquestrador | fix/caixinhas | Coluna `accounts.reserves` (caixinhas/cofrinhos da conta) e migration 0010; `domain/reserves.ts`; `cash_accounts_cents` passa a incluir as caixinhas (aditivo) |
