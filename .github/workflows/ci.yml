@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    # O quadro é editado direto na main e não muda o app
+    paths-ignore: [docs/TAREFAS.md]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # Obrigatório para o merge: o nome `check` está na proteção da main
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  # Informativo: há falhas intermitentes conhecidas (docs/TAREFAS.md, Pendências)
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: pglite://.data/pglite
+      AUTH_DISABLED: 'true'
+      SCHEDULER_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:reset
+      # Um teste por vez e sem repetição: todos usam o mesmo banco, e repetir roda sobre dados já alterados
+      - run: npm run test:e2e -- --workers=1 --reporter=list,html
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

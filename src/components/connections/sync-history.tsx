@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import type { SyncRunRow } from '@/server/queries/connections';
-import { format, isValid } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatDateTimeBR } from '@/components/format/time-br';
+import { isValid } from 'date-fns';
 
 type SyncHistoryProps = {
   runs: SyncRunRow[];
@@ -38,9 +38,7 @@ export function SyncHistory({ runs }: SyncHistoryProps) {
 
       <div className="divide-y divide-border">
         {runs.map((run) => {
-          const started = isValid(new Date(run.startedAt))
-            ? format(new Date(run.startedAt), 'dd/MM/yyyy HH:mm:ss', { locale: ptBR })
-            : '—';
+          const started = formatDateTimeBR(run.startedAt, { seconds: true });
 
           let duration = '—';
           if (run.finishedAt && isValid(new Date(run.finishedAt)) && isValid(new Date(run.startedAt))) {

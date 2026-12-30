@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-12-29 (melhorias de código M1 e de design M2-01 a M2-04).
+> **Atualizado em:** 2026-12-30 (melhorias de código M1 e de design M2-01 a M2-04).
 > **Quem atualiza:** quem faz o merge. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
@@ -21,7 +21,7 @@ Leia junto com:
 | 2 | Importação OFX/CSV, deduplicação entre fontes, divisão de transação, lançamento manual, busca | ✅ (A2-02 PDF e A2-04 conferência de fatura em aberto) |
 | 3 | Investimentos, cotações, patrimônio | ✅ |
 | 4 | Limites e metas, alertas, notificações, assinaturas, projeção de caixa | ✅ (perguntas com IA fora do escopo) |
-| 5 | App instalado no PC: PostgreSQL, início com o Windows, backup diário e acesso por Tailscale ([`LOCAL.md`](./LOCAL.md)) | 🟡 em revisão. CI (B5-02) em aberto |
+| 5 | App instalado no PC: PostgreSQL, início com o Windows, backup diário e acesso por Tailscale ([`LOCAL.md`](./LOCAL.md)) | ✅ no ar desde 2026-12-29. CI (B5-02) no GitHub Actions |
 | 6 / 6.1 | Novo Início com abas, barra inferior, PWA, push, horário das transações | ✅ |
 | 6.2 | Refinamento visual do site inteiro + backend mais firme + estabelecimentos | ✅ |
 
