@@ -180,37 +180,66 @@ const updateTransactionInput = z.object({
   }),
 });
 
-export async function updateTransaction(db: Db, input: z.infer<typeof updateTransactionInput>) {
+export async function updateTransaction(
+  db: Db,
+  input: z.infer<typeof updateTransactionInput>,
+): Promise<{ categoryCleared: boolean }> {
   const { transactionId, patch } = updateTransactionInput.parse(input);
   const { tagIds, ...fields } = patch;
   const editedFields = Object.keys(fields);
   try {
-    const accountId = await db.transaction(async (tx) => {
-      let txAccountId: string;
+    const { accountId, categoryCleared } = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: transactions.id,
+          accountId: transactions.accountId,
+          kind: transactions.kind,
+          categoryId: transactions.categoryId,
+          categoryKind: categories.kind,
+        })
+        .from(transactions)
+        .leftJoin(categories, eq(categories.id, transactions.categoryId))
+        .where(eq(transactions.id, transactionId));
+      if (!existing) throw new CommandError('NOT_FOUND', 'Transação não encontrada');
+
+      const kindChanged = fields.kind !== undefined && fields.kind !== existing.kind;
+      const expectedCategoryKind = kindChanged ? categoryKindFor(fields.kind!) : undefined;
+      const cleared =
+        kindChanged &&
+        existing.categoryId !== null &&
+        existing.categoryKind !== expectedCategoryKind;
+
       if (editedFields.length > 0) {
-        const res = await tx
+        let editedExpr = markEdited(editedFields);
+        const extraSet: Partial<typeof transactions.$inferInsert> = {};
+
+        if (cleared) {
+          extraSet.categoryId = null;
+          extraSet.categorySource = 'default';
+          extraSet.categoryConfidence = null;
+          extraSet.needsReview = expectedCategoryKind !== null;
+          editedExpr = sql`array_remove(${editedExpr}, 'category')`;
+        } else if (kindChanged && existing.categoryId === null) {
+          extraSet.needsReview = expectedCategoryKind !== null;
+        }
+
+        await tx
           .update(transactions)
-          .set({ ...fields, userEditedFields: markEdited(editedFields) })
-          .where(eq(transactions.id, transactionId))
-          .returning({ id: transactions.id, accountId: transactions.accountId });
-        if (res.length === 0) throw new CommandError('NOT_FOUND', 'Transação não encontrada');
-        txAccountId = res[0]!.accountId;
-      } else {
-        // Verifica se a transação existe (consulta interna por ID)
-        const [existing] = await tx
-          .select({ id: transactions.id, accountId: transactions.accountId })
-          .from(transactions)
+          .set({
+            ...fields,
+            ...extraSet,
+            userEditedFields: editedExpr,
+          })
           .where(eq(transactions.id, transactionId));
-        if (!existing) throw new CommandError('NOT_FOUND', 'Transação não encontrada');
-        txAccountId = existing.accountId;
       }
+
       if (tagIds !== undefined) {
         await tx.delete(transactionTags).where(eq(transactionTags.transactionId, transactionId));
         if (tagIds.length > 0) {
           await tx.insert(transactionTags).values(tagIds.map((tagId) => ({ transactionId, tagId })));
         }
       }
-      return txAccountId;
+      return { accountId: existing.accountId, categoryCleared: cleared };
     });
 
     if (patch.kind !== undefined || patch.paymentMethod !== undefined) {
@@ -220,6 +249,8 @@ export async function updateTransaction(db: Db, input: z.infer<typeof updateTran
         transactionIds: [transactionId],
       });
     }
+
+    return { categoryCleared };
   } catch (err) {
     throw toCommandError(err);
   }

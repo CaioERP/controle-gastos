@@ -171,12 +171,14 @@ function SheetBody({
         }
       }
 
+      let categoryCleared = false;
       if (Object.keys(patch).length > 0) {
         const res = await updateTransactionAction({ transactionId: tx.id, patch });
         if (!res.ok) {
           toast.error(res.error.message);
           return;
         }
+        categoryCleared = res.data.categoryCleared;
       }
 
       const changes: Partial<Tx> = {};
@@ -185,11 +187,20 @@ function SheetBody({
       if (patch.paymentMethod !== undefined) changes.paymentMethod = patch.paymentMethod;
       if (patch.notes !== undefined) changes.notes = patch.notes;
       if (patch.tagIds !== undefined) changes.tags = allTags.filter((t) => tagIds.includes(t.id));
+      if (categoryCleared) {
+        changes.category = null;
+        changes.categorySource = 'default';
+        changes.categoryConfidence = null;
+      }
       if (manualDateChanged) changes.date = date;
       if (manualAmountChanged) changes.amountCents = manualTargetCents;
 
       onSaved(tx.id, changes);
-      toast.success('Transação atualizada');
+      toast.success(
+        categoryCleared
+          ? 'Transação atualizada. A categoria não combinava com a nova natureza e foi retirada.'
+          : 'Transação atualizada',
+      );
       onClose();
     });
   };

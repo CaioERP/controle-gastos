@@ -647,7 +647,7 @@ A UI chama via Server Actions próprias em `src/app/(app)/**/actions.ts`.
 
 ```ts
 recategorize(input: { transactionId: string; categoryId: string; scope: 'this' | 'similar' | 'rule' }): Promise<{ updated: number; ruleId: string | null }>;
-updateTransaction(input: { transactionId: string; patch: Partial<{ description: string; kind: TxKind; paymentMethod: PaymentMethod; notes: string | null; tagIds: string[] }> }): Promise<void>;
+updateTransaction(input: { transactionId: string; patch: Partial<{ description: string; kind: TxKind; paymentMethod: PaymentMethod; notes: string | null; tagIds: string[] }> }): Promise<{ categoryCleared: boolean }>;
 markReviewed(input: { transactionIds: string[] }): Promise<{ updated: number }>;
 updateAccount(input: { accountId: string; patch: Partial<{ displayName: string | null; isHidden: boolean; includeInTotals: boolean; closingDay: number | null; dueDay: number | null }> }): Promise<void>;
 upsertCategory(input: { id?: string; parentId: string | null; name: string; kind: CategoryKind; icon: string; color: string; archived?: boolean }): Promise<{ id: string }>; // archived: false = restaurar
