@@ -5,6 +5,7 @@ import { accounts, categories, spendingLimits } from '@/server/db/schema';
 import { LIMIT_PERIODS, PAYMENT_METHODS } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
 import { evaluateLimitsEngine } from '@/server/limits/engine';
+import { rearmLimit } from '@/server/limits/rearm';
 import { evaluateSystemAlerts } from '@/server/notifications/system-alerts';
 import { logServerError } from '@/server/log';
 
@@ -26,6 +27,7 @@ export type UpsertSpendingLimitInput = z.input<typeof upsertSpendingLimitInput>;
 export async function upsertSpendingLimit(
   db: Db,
   input: UpsertSpendingLimitInput,
+  opts?: { today?: string },
 ): Promise<{ limitId: string }> {
   try {
     const data = upsertSpendingLimitInput.parse(input);
@@ -52,30 +54,57 @@ export async function upsertSpendingLimit(
     }
 
     if (data.id) {
-      const [existing] = await db
-        .select({ id: spendingLimits.id })
-        .from(spendingLimits)
-        .where(eq(spendingLimits.id, data.id));
-      if (!existing) throw new CommandError('NOT_FOUND', 'Limite de gastos não encontrado');
+      const limitIdToEdit = data.id;
+      const nextCategoryId = data.categoryId ?? null;
+      const nextPaymentMethod = data.paymentMethod ?? null;
+      const nextAccountId = data.accountId ?? null;
 
-      const [updated] = await db
-        .update(spendingLimits)
-        .set({
-          name: data.name,
-          categoryId: data.categoryId ?? null,
-          paymentMethod: data.paymentMethod ?? null,
-          accountId: data.accountId ?? null,
-          period: data.period,
-          amountCents: data.amountCents,
-          thresholds: data.thresholds,
-          notifyPace: data.notifyPace,
-          isActive: data.isActive,
-          updatedAt: new Date(),
-        })
-        .where(eq(spendingLimits.id, data.id))
-        .returning({ id: spendingLimits.id });
+      const limitId = await db.transaction(async (tx) => {
+        const [existing] = await tx
+          .select({
+            id: spendingLimits.id,
+            amountCents: spendingLimits.amountCents,
+            categoryId: spendingLimits.categoryId,
+            paymentMethod: spendingLimits.paymentMethod,
+            accountId: spendingLimits.accountId,
+            period: spendingLimits.period,
+          })
+          .from(spendingLimits)
+          .where(eq(spendingLimits.id, limitIdToEdit));
+        if (!existing) throw new CommandError('NOT_FOUND', 'Limite de gastos não encontrado');
 
-      return { limitId: updated!.id };
+        const [updated] = await tx
+          .update(spendingLimits)
+          .set({
+            name: data.name,
+            categoryId: nextCategoryId,
+            paymentMethod: nextPaymentMethod,
+            accountId: nextAccountId,
+            period: data.period,
+            amountCents: data.amountCents,
+            thresholds: data.thresholds,
+            notifyPace: data.notifyPace,
+            isActive: data.isActive,
+            updatedAt: new Date(),
+          })
+          .where(eq(spendingLimits.id, limitIdToEdit))
+          .returning({ id: spendingLimits.id });
+
+        const criteriaChanged =
+          existing.amountCents !== data.amountCents ||
+          existing.categoryId !== nextCategoryId ||
+          existing.paymentMethod !== nextPaymentMethod ||
+          existing.accountId !== nextAccountId ||
+          existing.period !== data.period;
+
+        if (criteriaChanged) {
+          await rearmLimit(tx as unknown as Db, updated!.id, opts);
+        }
+
+        return updated!.id;
+      });
+
+      return { limitId };
     }
 
     const [created] = await db

@@ -17,7 +17,7 @@ import type { LimitPeriod, NotificationType, PaymentMethod } from '@/server/doma
 import { formatBRL } from '@/server/domain/money';
 import { getSpentRows } from '@/server/ledger';
 import { emitNotices, type Notice } from '@/server/notifications/emit';
-import { limitPace, spentForLimit, type SpentRow } from './spent';
+import { limitPace, spentForLimit, spentPercent, type SpentRow } from './spent';
 
 export type LimitPeriodRange = {
   from: string; // YYYY-MM-DD
@@ -137,13 +137,12 @@ export async function evaluateLimitsEngine(
       rows,
     );
 
-    const spentPercent =
-      limit.amountCents > 0 ? Math.round((spentCents / limit.amountCents) * 100) : 100;
+    const pct = spentPercent(spentCents, limit.amountCents);
 
     // 1. Limiares de valor (ex.: 80%, 100%)
     const thresholds = [...(limit.thresholds ?? [80, 100])].sort((a, b) => a - b);
     for (const t of thresholds) {
-      if (spentPercent >= t) {
+      if (pct >= t) {
         // Confere despacho existente
         const [existing] = await db
           .select({ id: spendingLimitDispatches.id })
@@ -173,7 +172,7 @@ export async function evaluateLimitsEngine(
             t >= 100
               ? `Limite atingido: ${limit.name}`
               : `Atenção ao limite: ${limit.name} (${t}%)`;
-          const message = `Você gastou ${formatBRL(spentCents)} de ${formatBRL(limit.amountCents)} (${spentPercent}% do limite no período).`;
+          const message = `Você gastou ${formatBRL(spentCents)} de ${formatBRL(limit.amountCents)} (${pct}% do limite no período).`;
           const actionUrl = buildLimitActionUrl({
             from: range.from,
             to: range.to,
@@ -200,7 +199,7 @@ export async function evaluateLimitsEngine(
     const pace = limitPace({
       spentCents,
       amountCents: limit.amountCents,
-      spentPercent,
+      spentPercent: pct,
       from: range.from,
       to: range.to,
       today: todayDate,

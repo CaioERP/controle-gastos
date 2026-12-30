@@ -685,7 +685,7 @@ refreshMarketPrices(): Promise<PriceUpdateStats>;
 captureNetWorthSnapshot(refDate?: string): Promise<NetWorthComputation>;
 
 // Inteligência, limites e recorrências (Fase 4 — A4-01, A4-02, A4-04; Fase 6.2 — A6-09) — src/server/commands/
-upsertSpendingLimit(input: { id?: string; name: string; categoryId?: string | null; paymentMethod?: PaymentMethod | null; accountId?: string | null; period?: LimitPeriod; amountCents: number; thresholds?: number[]; notifyPace?: boolean; isActive?: boolean }): Promise<{ limitId: string }>;
+upsertSpendingLimit(input: { id?: string; name: string; categoryId?: string | null; paymentMethod?: PaymentMethod | null; accountId?: string | null; period?: LimitPeriod; amountCents: number; thresholds?: number[]; notifyPace?: boolean; isActive?: boolean }, opts?: { today?: string }): Promise<{ limitId: string }>;
 setSpendingLimitActive(input: { id: string; isActive: boolean }): Promise<void>;
 deleteSpendingLimit(input: { limitId: string }): Promise<void>;
 evaluateSpendingLimits(opts?: { transactionIds?: string[]; today?: string }): Promise<{ evaluatedLimits: number; newNotifications: number }>;
