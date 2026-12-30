@@ -689,4 +689,69 @@ describe('syncConnection — regressões da revisão pós-merge', () => {
     expect(projBack).toHaveLength(8);
     expect((await byExternalId(db, 'tx-pend-parc-volta')).deletedAt).toBeNull();
   });
+
+  it('pendente que volta para um grupo com outra parcela viva não dobra as futuras', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const parcel = (n: number, date: string, amount: number, status: 'POSTED' | 'PENDING'): PluggyTransaction => ({
+      id: `tx-grupo-${n}`,
+      accountId: creditAccount.id,
+      date: `${date}T12:00:00.000Z`,
+      description: `LOJA GRUPO ${n}/10`,
+      amount,
+      type: 'DEBIT',
+      status,
+      creditCardMetadata: { installmentNumber: n, totalInstallments: 10 },
+    });
+    const run = (txs: PluggyTransaction[], today: string) =>
+      sync(db, connectionId, { accounts: [creditAccount], transactions: txs }, today);
+    const first = parcel(1, '2026-09-05', 100, 'POSTED');
+
+    await run([first, parcel(2, '2026-10-05', 100, 'PENDING')], '2026-10-06');
+    // O banco corrige o valor: a pendente deixa de casar com o grupo por valor
+    const corrected = parcel(2, '2026-10-05', 100.5, 'PENDING');
+    await run([first, corrected], '2026-10-07');
+    await run([first], '2026-10-08');
+    await run([first, corrected], '2026-10-09');
+
+    const live = (await db.select().from(transactions)).filter(
+      (t) => t.deletedAt === null && t.installmentTotal === 10,
+    );
+    expect(live.map((t) => t.installmentNumber).sort((a, b) => a! - b!)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(new Set(live.map((t) => t.installmentGroupId)).size).toBe(1);
+  });
+
+  it('pendente parcelada e dividida que volta recria as futuras e mantém as partes no grupo da mãe', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pend: PluggyTransaction = {
+      id: 'tx-parc-dividida',
+      accountId: creditAccount.id,
+      date: '2026-10-05T12:00:00.000Z',
+      description: 'LOJA DIVIDIDA 2/10',
+      amount: 100,
+      type: 'DEBIT',
+      status: 'PENDING',
+      creditCardMetadata: { installmentNumber: 2, totalInstallments: 10 },
+    };
+    const run = (txs: PluggyTransaction[], today: string) =>
+      sync(db, connectionId, { accounts: [creditAccount], transactions: txs }, today);
+
+    await run([pend], '2026-10-06');
+    const { splitIds } = await splitTransaction(db, {
+      transactionId: (await byExternalId(db, 'tx-parc-dividida')).id,
+      parts: [
+        { amountCents: -6000, categoryId: null },
+        { amountCents: -4000, categoryId: null },
+      ],
+    });
+    await run([], '2026-10-07');
+    await run([pend], '2026-10-08');
+
+    const mother = await byExternalId(db, 'tx-parc-dividida');
+    const live = (await db.select().from(transactions)).filter((t) => t.deletedAt === null);
+    expect(live.filter((t) => t.status === 'projected')).toHaveLength(8);
+    const parts = live.filter((t) => splitIds.includes(t.id));
+    expect(parts).toHaveLength(2);
+    expect(mother.installmentGroupId).not.toBeNull();
+    expect(parts.every((t) => t.installmentGroupId === mother.installmentGroupId)).toBe(true);
+  });
 });

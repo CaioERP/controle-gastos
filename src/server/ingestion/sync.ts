@@ -220,6 +220,7 @@ export async function syncConnection(
             id: transactions.id,
             externalId: transactionSources.externalId,
             deletedAt: transactions.deletedAt,
+            installmentGroupId: transactions.installmentGroupId,
           })
           .from(transactions)
           .innerJoin(transactionSources, eq(transactionSources.transactionId, transactions.id))
@@ -249,16 +250,27 @@ export async function syncConnection(
         const toRestore = syncDeletedPending.filter((r) => fetchedExternalIds.has(r.externalId));
         const restoreIds = toRestore.map((r) => r.id);
         if (restoreIds.length > 0) {
-          await tx
-            .update(transactions)
-            .set({ deletedAt: null, installmentGroupId: null, updatedAt: new Date() })
-            .where(inArray(transactions.id, restoreIds));
+          // Grupo sem linha viva perdeu as parcelas futuras: a mãe volta sem grupo para o passo de
+          // parcelas recriá-las. Com outra parcela viva o grupo fica, senão as futuras dobrariam.
+          const groupIds = toRestore.flatMap((r) => r.installmentGroupId ?? []);
+          const liveGroupRows =
+            groupIds.length > 0
+              ? await tx
+                  .selectDistinct({ id: transactions.installmentGroupId })
+                  .from(transactions)
+                  .where(and(inArray(transactions.installmentGroupId, groupIds), isNull(transactions.deletedAt)))
+              : [];
+          const liveGroups = new Set(liveGroupRows.map((r) => r.id));
+          const keptGroup = (r: (typeof toRestore)[number]) =>
+            liveGroups.has(r.installmentGroupId) ? r.installmentGroupId : null;
           // Partes da divisão apagadas junto com a mãe (mesmo deleted_at); não traz de volta as
           // que o usuário apagou ao desfazer a divisão
           for (const r of toRestore) {
+            const restored = { deletedAt: null, installmentGroupId: keptGroup(r), updatedAt: new Date() };
+            await tx.update(transactions).set(restored).where(eq(transactions.id, r.id));
             await tx
               .update(transactions)
-              .set({ deletedAt: null, updatedAt: new Date() })
+              .set(restored)
               .where(
                 and(eq(transactions.parentTransactionId, r.id), eq(transactions.deletedAt, r.deletedAt!)),
               );

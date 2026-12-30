@@ -256,6 +256,11 @@ export async function linkInstallments(
         updatedAt: new Date(),
       })
       .where(eq(transactions.id, tx.id));
+    // Partes de divisão seguem o grupo da mãe (a detecção de assinaturas ignora quem tem grupo)
+    await db
+      .update(transactions)
+      .set({ installmentGroupId: groupId })
+      .where(and(eq(transactions.parentTransactionId, tx.id), isNull(transactions.deletedAt)));
     linked++;
     affectedAccountIds.add(tx.accountId);
 
