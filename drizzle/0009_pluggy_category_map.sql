@@ -1,0 +1,50 @@
+-- Carga do mapa de categorias da Pluggy em bancos já existentes (em banco novo ainda não há categorias:
+-- a junção não acha nada e o db:seed preenche). Não troca mapeamento já gravado.
+INSERT INTO "provider_category_map" ("provider", "provider_category_id", "provider_category_name", "category_id")
+SELECT 'pluggy', v.id, v.name, c.id
+FROM (VALUES
+  ('01010000', 'Salary', 'salario'),
+  ('02010000', 'Late payment and overdraft costs', 'impostos-taxas'),
+  ('02020000', 'Interests charged', 'impostos-taxas'),
+  ('03060000', 'Proceeds interests and dividends', 'rendimentos'),
+  ('07010000', 'Telecommunications', 'moradia-internet-telefone'),
+  ('07010001', 'Internet', 'moradia-internet-telefone'),
+  ('07020000', 'Education', 'educacao'),
+  ('07020003', 'School', 'educacao-cursos'),
+  ('07030000', 'Wellness and fitness', 'saude-academia'),
+  ('07030001', 'Gyms and fitness centers', 'saude-academia'),
+  ('07030002', 'Sports practice', 'saude-academia'),
+  ('07030003', 'Wellness', 'cuidados-pessoais'),
+  ('07040003', 'Cinema, theater and concerts', 'lazer-eventos'),
+  ('08010000', 'Online shopping', 'compras'),
+  ('08020000', 'Electronics', 'compras-eletronicos'),
+  ('08040000', 'Clothing', 'compras-vestuario'),
+  ('08080000', 'Office supplies', 'compras'),
+  ('09000000', 'Digital services', 'assinaturas'),
+  ('10000000', 'Groceries', 'alimentacao-mercado'),
+  ('11000000', 'Food and drinks', 'alimentacao'),
+  ('11010000', 'Eating out', 'alimentacao-restaurante'),
+  ('11020000', 'Food delivery', 'alimentacao-delivery'),
+  ('15000000', 'Taxes', 'impostos-taxas'),
+  ('15010000', 'Income taxes', 'impostos-taxas'),
+  ('15030000', 'Tax on financial operations', 'impostos-taxas'),
+  ('16000000', 'Bank fees', 'impostos-taxas'),
+  ('16030000', 'Credit card fees', 'impostos-taxas'),
+  ('17000000', 'Housing', 'moradia'),
+  ('17020000', 'Utilities', 'moradia'),
+  ('17020002', 'Electricity', 'moradia-energia'),
+  ('17020003', 'Gas', 'moradia'),
+  ('17030000', 'Houseware', 'compras-casa'),
+  ('18000000', 'Healthcare', 'saude'),
+  ('18010000', 'Dentist', 'saude-consultas'),
+  ('18020000', 'Pharmacy', 'saude-farmacia'),
+  ('19010000', 'Taxi and ride-hailing', 'transporte-app'),
+  ('19050001', 'Gas stations', 'transporte-combustivel'),
+  ('19050002', 'Parking', 'transporte-estacionamento-pedagio'),
+  ('19050003', 'Tolls and in vehicle payment', 'transporte-estacionamento-pedagio'),
+  ('19050004', 'Vehicle ownership taxes and fees', 'transporte-manutencao'),
+  ('19050005', 'Vehicle maintenance', 'transporte-manutencao'),
+  ('21000000', 'Leisure', 'lazer')
+) AS v(id, name, slug)
+JOIN "categories" c ON c.slug = v.slug AND c.archived = false
+ON CONFLICT ("provider", "provider_category_id") DO NOTHING;

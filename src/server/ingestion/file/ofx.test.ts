@@ -62,6 +62,17 @@ describe('parseOfx (A2-01)', () => {
     });
   });
 
+  it('data no nome só vira parcela em conta-cartão', () => {
+    const content = readFileSync(join(fixturesDir, 'itau-extrato.ofx'), 'utf-8').replace(
+      'IFD*IFOOD RESTAURANTES',
+      'PADARIA FICT 02/07',
+    );
+    const conta = parseOfx(content, { id: accountId, type: 'checking' }).transactions[0];
+    expect(conta?.installment).toBeNull();
+    const cartao = parseOfx(content, { id: accountId, type: 'credit_card' }).transactions[0];
+    expect(cartao?.installment).toMatchObject({ number: 2, total: 7 });
+  });
+
   it('FITID repetido no mesmo arquivo gera externalId distinto e estável para cada lançamento', () => {
     const content = [
       '<OFX><BANKTRANLIST>',

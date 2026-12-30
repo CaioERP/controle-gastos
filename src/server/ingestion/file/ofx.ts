@@ -152,7 +152,8 @@ export function parseOfx(
       nativeId,
     });
 
-    const parsedInst = parseInstallment(item.descriptionRaw);
+    // Na conta, "02/07" no fim do nome é data, não parcela
+    const parsedInst = account.type === 'credit_card' ? parseInstallment(item.descriptionRaw) : null;
     const baseDesc = parsedInst ? parsedInst.base : item.descriptionRaw;
     const description = toDisplayCase(baseDesc);
 

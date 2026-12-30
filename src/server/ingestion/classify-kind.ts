@@ -13,14 +13,21 @@ const INVOICE_PAYMENT_BANK_REGEX =
   /\b(?:(?:pagamento|pagto|pgto|pag)\s+(?:de\s+)?(?:fatura|cartao)|fatura\s+(?:do\s+)?cartao|nubank\s+fatura|pagamento\s+cartao\s+de\s+credito)\b/;
 
 const INVOICE_PAYMENT_CARD_REGEX =
-  /\b(?:pagamento\s+(?:recebido|efetuado)|pagto\s+recebido|pagamento\s+de\s+fatura|credito\s+de\s+pagamento)\b/;
+  /\b(?:pagamento\s+(?:recebido|efetuado)|pagto\s+recebido|pagamento\s+de\s+fatura|credito\s+de\s+pagamento|pagamento\s+(?:em\s+)?debito\s+automatico|pagamento\s+com\s+saldo)\b/;
 
 const INVESTMENT_REGEX =
   /\b(?:aplicacao|aplic|resgate|cdb|lci|lca|tesouro|invest(?:imento|imentos)?|cofrinho|caixinha|porquinho|poupanca)\b/;
 
+/** Reserva do Mercado Pago: o dinheiro só muda de lugar dentro da mesma conta, sem lançamento par. */
+const RESERVE_REGEX = /^dinheiro\s+(?:reservado|retirado)\b/;
+
 const REFUND_BANK_REGEX = /\b(?:estorno|devolucao|reembolso|cancelamento)\b/;
 
 const TRANSFER_METHODS = new Set<PaymentMethod>(['pix', 'ted_doc', 'other']);
+
+function isInternalReserve(description: string): boolean {
+  return RESERVE_REGEX.test(normalizeForMatch(description));
+}
 
 export type UnpaidInvoiceCandidate = {
   id: string;
@@ -91,6 +98,11 @@ export function classifySingleKind(input: {
   // 3. Investimento
   if (INVESTMENT_REGEX.test(norm)) {
     return 'investment';
+  }
+
+  // 4. Reserva dentro da própria conta
+  if (input.accountType !== 'credit_card' && RESERVE_REGEX.test(norm)) {
+    return 'transfer';
   }
 
   // 5. Estorno
@@ -286,6 +298,7 @@ export async function classifyKinds(
     if (
       nextKind === 'invoice_payment' ||
       nextKind === 'investment' ||
+      nextKind === 'transfer' ||
       (accountType === 'credit_card' && nextKind === 'refund')
     ) {
       resolvedSpecialIds.add(tx.id);
@@ -379,6 +392,7 @@ export async function classifyKinds(
       if (tx.userEditedFields.includes('kind')) continue;
       if (tx.transferGroupId !== null) continue;
       if (tx.kind === 'invoice_payment' || tx.kind === 'investment') continue;
+      if (isInternalReserve(tx.descriptionRaw || tx.description)) continue;
       if (!TRANSFER_METHODS.has(tx.paymentMethod)) continue;
 
       byId.set(tx.id, tx);

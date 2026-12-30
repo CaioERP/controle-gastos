@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createTestDb } from '../../../tests/helpers/db';
 import { seedBase } from '@/server/db/seed';
-import { eq } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { eq, sql } from 'drizzle-orm';
 import { archiveCategory } from '@/server/commands/categories';
 import { categories, providerCategoryMap } from '@/server/db/schema';
-import { suggestCategorySlug, type ProviderCategorySeed } from './pluggy-category-seed';
+import { PLUGGY_CATEGORY_SEED, suggestCategorySlug, type ProviderCategorySeed } from './pluggy-category-seed';
 import { loadProviderMap, providerMapKey, seedProviderCategoryMap } from './provider-map';
 
 // Um nome por regra de equivalência, para garantir que todos os slugs sugeridos existem no seed de categorias
@@ -81,10 +82,39 @@ describe('seedProviderCategoryMap', () => {
     expect(map.has(providerMapKey('pluggy', 'cat-0'))).toBe(true);
   });
 
-  it('seed vazio (F0-07 ainda não rodou) não faz nada; slug inexistente é erro', async () => {
+  it('a migration carrega num banco existente o mesmo mapa do seed e não troca o que já foi gravado', async () => {
     const db = await createTestDb();
     await seedBase(db);
-    expect(await seedProviderCategoryMap(db)).toBe(0);
+    await db.delete(providerCategoryMap);
+    const [compras] = await db.select().from(categories).where(eq(categories.slug, 'compras'));
+    await db.insert(providerCategoryMap).values({
+      provider: 'pluggy',
+      providerCategoryId: '18020000',
+      providerCategoryName: 'Pharmacy',
+      categoryId: compras!.id,
+    });
+
+    await db.execute(sql.raw(readFileSync('drizzle/0009_pluggy_category_map.sql', 'utf8')));
+
+    const rows = await db
+      .select({
+        providerCategoryId: providerCategoryMap.providerCategoryId,
+        providerCategoryName: providerCategoryMap.providerCategoryName,
+        categorySlug: categories.slug,
+      })
+      .from(providerCategoryMap)
+      .innerJoin(categories, eq(categories.id, providerCategoryMap.categoryId))
+      .orderBy(providerCategoryMap.providerCategoryId);
+    expect(rows).toEqual(
+      PLUGGY_CATEGORY_SEED.map((e) =>
+        e.providerCategoryId === '18020000' ? { ...e, categorySlug: 'compras' } : e,
+      ),
+    );
+  });
+
+  it('slug inexistente é erro', async () => {
+    const db = await createTestDb();
+    await seedBase(db);
     await expect(
       seedProviderCategoryMap(db, [{ providerCategoryId: 'x', providerCategoryName: 'X', categorySlug: 'nao-existe' }]),
     ).rejects.toThrow('categoria inexistente');

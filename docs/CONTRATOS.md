@@ -777,3 +777,4 @@ Todo comando: valida a entrada com Zod, lança `CommandError(code, message)` em 
 | 2026-10-24 | Agente A | A6-09 | Comandos `setSpendingLimitActive` e `setRecurrenceStatus` para alternar status sem remontar upsert |
 | 2026-10-24 | Agente A | A6-10 | Utilitário `src/server/log.ts` com `logServerError`, `logServerWarn` e `redact` |
 | 2026-12-30 | Implementador | M3-01 | Coluna `accounts.user_edited_fields` (R9 para `closingDay` e `dueDay`) e migration 0008 (aditivo) |
+| 2026-12-30 | Orquestrador | fix/ingestao | Migration 0009 (só dados): carga de `provider_category_map` com as categorias da Pluggy. Sem mudança de schema |

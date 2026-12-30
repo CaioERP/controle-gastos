@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { TZ } from '../../domain/dates';
 import type { AccountType } from '../../domain/enums';
 import { toCents } from '../../domain/money';
-import { parseInstallment } from '../installments';
+import { parseInstallment, stripInstallmentMarker } from '../installments';
 import { extractMerchantName } from '../merchant';
 import { decidePaymentMethod } from '../payment-method';
 import { occurredAtFromPluggy } from '../occurred-at';
@@ -119,7 +119,8 @@ export function normalizePluggyTransaction(
 
   // Parcelamento
   let installment: NormalizedTransaction['installment'] = null;
-  const parsedDesc = parseInstallment(tx.description);
+  // Só cartão parcela: na conta corrente, "02/07" no fim do nome é a data da compra no débito
+  const parsedDesc = account.type === 'credit_card' ? parseInstallment(tx.description) : null;
 
   if (
     tx.creditCardMetadata?.installmentNumber &&
@@ -161,20 +162,19 @@ export function normalizePluggyTransaction(
   });
 
   // Descrição limpa exibida na interface
-  let description: string;
-  if (installment) {
-    const baseText = parsedDesc ? parsedDesc.base : tx.description;
-    description = `${toDisplayCase(baseText)} ${installment.number}/${installment.total}`;
-  } else {
-    description = toDisplayCase(tx.description);
-  }
+  const baseText = installment
+    ? stripInstallmentMarker(parsedDesc?.base ?? tx.description, installment.number, installment.total)
+    : tx.description;
+  const description = installment
+    ? `${toDisplayCase(baseText)} ${installment.number}/${installment.total}`
+    : toDisplayCase(baseText);
 
   // Estabelecimento comercial
   const merchantSource =
     tx.merchant?.businessName ?? tx.merchant?.name ?? null;
   const merchantName = extractMerchantName({
     sourceMerchant: merchantSource,
-    description: tx.description,
+    description: baseText,
     paymentMethod,
   });
 

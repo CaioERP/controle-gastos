@@ -28,6 +28,13 @@ describe('parseNubankCsv (A2-01)', () => {
     });
   });
 
+  it('data no nome de lançamento da conta não é parcela', () => {
+    const csv = 'Data,Valor,Identificador,Descrição\n02/07/2026,-20.00,id-1,PADARIA FICT 02/07\n';
+    const res = parseNubankCsv(csv, { id: accountId, type: 'checking' });
+    expect(res.transactions[0]?.installment).toBeNull();
+    expect(res.transactions[0]?.description).toBe('Padaria Fict 02/07');
+  });
+
   it('parseia nubank-fatura.csv invertendo o sinal (compras negativas e estorno/pagamento positivos — R1)', () => {
     const content = readFileSync(join(fixturesDir, 'nubank-fatura.csv'), 'utf-8');
     const res = parseNubankCsv(content, { id: accountId, type: 'credit_card' });

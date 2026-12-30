@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { TZDate } from '@date-fns/tz';
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, differenceInCalendarMonths, format, parseISO } from 'date-fns';
 import { and, asc, eq, gt, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { transactions, transactionSources } from '@/server/db/schema';
@@ -67,6 +67,15 @@ export function parseInstallment(description: string): ParsedInstallment | null 
   return null;
 }
 
+/**
+ * Tira do fim do texto o marcador da própria parcela, mesmo colado no nome: o Itaú manda
+ * "LOJAX02/08". Só remove quando os números são os da parcela, para não cortar outro número do nome.
+ */
+export function stripInstallmentMarker(text: string, number: number, total: number): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return cleanBase(text.replace(new RegExp(`${pad(number)}/${pad(total)}\\s*$`), '')) || text;
+}
+
 function cleanBase(str: string): string {
   return str
     .replace(/[\s\-_/]+$/, '')
@@ -97,9 +106,37 @@ function computePurchaseDate(date: string, installmentNumber: number, raw: unkno
   return extractPurchaseDateFromRaw(raw) ?? addMonthsISO(date, -(installmentNumber - 1));
 }
 
-function extractBaseDescription(description: string, descriptionRaw: string): string {
-  const parsed = parseInstallment(description) ?? parseInstallment(descriptionRaw);
-  return parsed ? parsed.base : description;
+type InstallmentRow = Pick<
+  typeof transactions.$inferSelect,
+  'description' | 'descriptionRaw' | 'installmentNumber' | 'installmentTotal'
+>;
+
+function extractBaseDescription(tx: InstallmentRow): string {
+  const parsed = parseInstallment(tx.description) ?? parseInstallment(tx.descriptionRaw);
+  const base = parsed ? parsed.base : tx.description;
+  return stripInstallmentMarker(base, tx.installmentNumber ?? 1, tx.installmentTotal ?? 1);
+}
+
+type GroupableRow = { tx: typeof transactions.$inferSelect; raw: unknown };
+
+/** A 1ª parcela leva os centavos que sobram da divisão: sempre menos de 1 centavo por parcela. */
+function sameInstallmentAmount(a: GroupableRow['tx'], b: GroupableRow['tx']): boolean {
+  if (Math.sign(a.amountCents) !== Math.sign(b.amountCents)) return false;
+  const hasFirst = a.installmentNumber === 1 || b.installmentNumber === 1;
+  const tolerance = hasFirst ? Math.max(1, (a.installmentTotal ?? 1) - 1) : 1;
+  return Math.abs(a.amountCents - b.amountCents) <= tolerance;
+}
+
+function samePurchase(a: GroupableRow, b: GroupableRow): boolean {
+  const numA = a.tx.installmentNumber ?? 1;
+  const numB = b.tx.installmentNumber ?? 1;
+  // Tarifa parcelada (anuidade) não tem compra: a fonte repete a data da cobrança em purchaseDate
+  if (a.tx.paymentMethod === 'account_fee' && b.tx.paymentMethod === 'account_fee') {
+    return differenceInCalendarMonths(parseISO(a.tx.date), parseISO(b.tx.date)) === numA - numB;
+  }
+  const dateA = computePurchaseDate(a.tx.date, numA, a.raw);
+  const dateB = computePurchaseDate(b.tx.date, numB, b.raw);
+  return Math.abs(differenceInCalendarDays(parseISO(dateA), parseISO(dateB))) <= 3;
 }
 
 export async function linkInstallments(
@@ -152,9 +189,8 @@ export async function linkInstallments(
   for (const { tx, raw } of rows) {
     const installmentNumber = tx.installmentNumber ?? 1;
     const installmentTotal = tx.installmentTotal!;
-    const baseDisplay = extractBaseDescription(tx.description, tx.descriptionRaw);
+    const baseDisplay = extractBaseDescription(tx);
     const baseNorm = normalizeForMatch(baseDisplay);
-    const txPurchaseDate = computePurchaseDate(tx.date, installmentNumber, raw);
 
     // Procura grupo existente na mesma conta
     const candidateRows = await db
@@ -177,28 +213,25 @@ export async function linkInstallments(
       );
     const candidates = onePerTransaction(candidateRows, (r) => r.tx.id, hasPurchaseDate);
 
-    let groupId: string | null = null;
-    for (const cand of candidates) {
-      const candNum = cand.tx.installmentNumber ?? 1;
-      const candBase = normalizeForMatch(
-        extractBaseDescription(cand.tx.description, cand.tx.descriptionRaw),
-      );
-      if (candBase !== baseNorm) continue;
-      if (Math.abs(Math.abs(cand.tx.amountCents) - Math.abs(tx.amountCents)) > 1) continue;
-
-      const candPurchaseDate = computePurchaseDate(cand.tx.date, candNum, cand.raw);
-      const diffDays = Math.abs(
-        differenceInCalendarDays(parseISO(candPurchaseDate), parseISO(txPurchaseDate)),
-      );
-      if (diffDays <= 3) {
-        groupId = cand.tx.installmentGroupId!;
-        break;
-      }
-    }
-
-    if (!groupId) {
-      groupId = crypto.randomUUID();
-    }
+    // Duas compras iguais no mesmo dia: a parcela já lançada de uma não recebe a da outra
+    const takenGroups = new Set(
+      candidates
+        .filter(
+          (c) =>
+            c.tx.status !== 'projected' &&
+            c.tx.parentTransactionId === null &&
+            c.tx.installmentNumber === installmentNumber,
+        )
+        .map((c) => c.tx.installmentGroupId),
+    );
+    const match = candidates.find(
+      (cand) =>
+        !takenGroups.has(cand.tx.installmentGroupId) &&
+        normalizeForMatch(extractBaseDescription(cand.tx)) === baseNorm &&
+        sameInstallmentAmount(cand.tx, tx) &&
+        samePurchase(cand, { tx, raw }),
+    );
+    const groupId = match?.tx.installmentGroupId ?? crypto.randomUUID();
 
     let effectiveCategoryId = tx.categoryId;
     let effectiveCategorySource = tx.categorySource;
@@ -273,6 +306,9 @@ export async function linkInstallments(
     const existingNumbers = new Set(
       groupMembers.map((m) => m.installmentNumber).filter((n): n is number => n !== null),
     );
+
+    // Crédito parcelado (estorno, cancelamento) não vira previsão: o banco devolve tudo de uma vez
+    if (tx.amountCents > 0) continue;
 
     // Cria as projetadas que faltam de installmentNumber + 1 até installmentTotal
     for (let k = installmentNumber + 1; k <= installmentTotal; k++) {

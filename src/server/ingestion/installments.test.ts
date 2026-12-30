@@ -227,6 +227,99 @@ describe('linkInstallments (A1-04)', () => {
     expect(allTxs).toHaveLength(4); // 2 reais + 2 projetadas
   });
 
+  /** Grava as parcelas (com a data de compra que a fonte informaria) e roda o vínculo de uma vez. */
+  async function linkAll(
+    rows: Array<{
+      desc: string;
+      date: string;
+      cents: number;
+      n: number;
+      total: number;
+      purchaseDate: string;
+      fee?: boolean;
+    }>,
+  ) {
+    const { db, card } = await setupCardDb();
+    const ids: string[] = [];
+    for (const [i, r] of rows.entries()) {
+      const [tx] = await db
+        .insert(transactions)
+        .values({
+          accountId: card.id,
+          date: r.date,
+          amountCents: r.cents,
+          descriptionRaw: r.desc,
+          description: `${r.desc} ${r.n}/${r.total}`,
+          kind: r.cents < 0 ? 'expense' : 'refund',
+          paymentMethod: r.fee ? 'account_fee' : 'credit_card_installment',
+          status: 'posted',
+          installmentNumber: r.n,
+          installmentTotal: r.total,
+        })
+        .returning({ id: transactions.id });
+      await db.insert(transactionSources).values({
+        transactionId: tx!.id,
+        source: 'pluggy',
+        externalId: `src-${i}`,
+        raw: { creditCardMetadata: { purchaseDate: r.purchaseDate } },
+      });
+      ids.push(tx!.id);
+    }
+    await linkInstallments(db, ids, '2026-10-15');
+    const all = await db.select().from(transactions).where(eq(transactions.accountId, card.id));
+    return {
+      groups: new Set(all.map((t) => t.installmentGroupId)).size,
+      projected: all
+        .filter((t) => t.status === 'projected')
+        .sort((a, b) => a.installmentNumber! - b.installmentNumber!),
+    };
+  }
+
+  it('parcela colada no nome e 1ª parcela com os centavos do arredondamento ficam no mesmo grupo', async () => {
+    const purchaseDate = '2026-08-05';
+    const { groups, projected } = await linkAll([
+      { desc: 'LOJAFICTI01/04', date: '2026-08-05', cents: -10003, n: 1, total: 4, purchaseDate },
+      { desc: 'LOJAFICTI02/04', date: '2026-09-05', cents: -10000, n: 2, total: 4, purchaseDate },
+      { desc: 'LOJAFICTI03/04', date: '2026-10-05', cents: -10000, n: 3, total: 4, purchaseDate },
+    ]);
+    expect(groups).toBe(1);
+    expect(projected.map((t) => t.description)).toEqual(['Lojaficti 4/4']);
+  });
+
+  it('duas compras iguais no mesmo dia não disputam a mesma parcela', async () => {
+    const purchaseDate = '2026-09-05';
+    const p = { desc: 'LOJA FICT', cents: -10000, total: 2, purchaseDate };
+    const { groups, projected } = await linkAll([
+      { ...p, date: '2026-09-05', n: 1 },
+      { ...p, date: '2026-09-05', n: 1 },
+      { ...p, date: '2026-10-05', n: 2 },
+      { ...p, date: '2026-10-05', n: 2 },
+    ]);
+    expect(groups).toBe(2);
+    expect(projected).toHaveLength(0);
+  });
+
+  it('anuidade casa pelo mês da cobrança, porque a data de compra muda a cada parcela', async () => {
+    const p = { desc: 'ANUIDADE FICT', cents: -2500, total: 4, fee: true };
+    const { groups, projected } = await linkAll([
+      { ...p, date: '2026-08-08', n: 1, purchaseDate: '2026-08-08' },
+      { ...p, date: '2026-09-04', n: 2, purchaseDate: '2026-09-04' },
+      { ...p, date: '2026-10-04', n: 3, purchaseDate: '2026-10-04' },
+    ]);
+    expect(groups).toBe(1);
+    expect(projected.map((t) => t.installmentNumber)).toEqual([4]);
+  });
+
+  it('estorno parcelado não gera previstas nem entra no grupo da compra', async () => {
+    const purchaseDate = '2026-10-05';
+    const { groups, projected } = await linkAll([
+      { desc: 'LOJA FICT', date: '2026-10-05', cents: -10000, n: 1, total: 2, purchaseDate },
+      { desc: 'LOJA FICT', date: '2026-10-05', cents: 10000, n: 2, total: 2, purchaseDate },
+    ]);
+    expect(groups).toBe(2);
+    expect(projected.map((t) => t.amountCents)).toEqual([-10000]);
+  });
+
   it('parcela real com duas fontes (Pluggy + arquivo) é processada uma vez e herda a categoria do usuário da projetada', async () => {
     const { db, card } = await setupCardDb();
     const base = {
