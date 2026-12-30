@@ -95,17 +95,18 @@ Proteções:
 
 ## Documentação
 
-O projeto foi desenvolvido com agentes de IA trabalhando em paralelo; os documentos abaixo registram o plano e as regras desse trabalho.
+O projeto é desenvolvido com agentes de IA; os documentos abaixo registram o plano e as regras desse trabalho.
 
 | Documento | Conteúdo |
 |---|---|
 | [`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md) | **Comece aqui:** tudo o que está pronto, tela por tela, e onde fica no código |
 | [`docs/PLANO.md`](docs/PLANO.md) | Visão, decisões técnicas, arquitetura, regras de negócio, fases |
-| [`docs/CONTRATOS.md`](docs/CONTRATOS.md) | Schema, enums, interfaces e responsáveis por pasta |
+| [`docs/CONTRATOS.md`](docs/CONTRATOS.md) | Estrutura de pastas, schema, enums e interfaces |
 | [`docs/TAREFAS.md`](docs/TAREFAS.md) | Quadro de tarefas, dependências e status |
-| [`docs/tarefas/`](docs/tarefas/) | Especificação passo a passo de cada tarefa |
+| [`docs/tarefas/`](docs/tarefas/) | Especificação das tarefas das Fases 0 a 6 |
 | [`docs/MELHORIAS.md`](docs/MELHORIAS.md) | Ideias futuras com custo, esforço e pré-requisitos |
-| [`docs/PROMPTS.md`](docs/PROMPTS.md) | Prompts de cada rodada e para abrir uma conversa nova |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/) | Planos das mudanças atuais |
+| [`docs/LOCAL.md`](docs/LOCAL.md) | O app instalado no PC: atualizar, backup, acesso pelo celular |
 | [`docs/REVISAO.md`](docs/REVISAO.md) | Checklist de revisão dos PRs |
 | [`AGENTS.md`](AGENTS.md) | Regras de trabalho para os agentes de IA |
 
