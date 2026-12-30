@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { categorizeTransactions, categoryKindFor } from '@/server/categorization/engine';
-import { evaluateSpendingLimitsSafely } from './limits';
+import { categoryKindFor } from '@/server/categorization/engine';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 import type { Db } from '@/server/db/client';
 import { accounts, categories, institutions, transactions, transactionSources, transactionTags } from '@/server/db/schema';
 import { PAYMENT_METHODS, TX_KINDS, type TxKind } from '@/server/domain/enums';
@@ -172,11 +172,11 @@ export async function createManualTransaction(
       return inserted!;
     });
 
-    if (!data.categoryId && categoryKindFor(data.kind) !== null) {
-      await categorizeTransactions(db, [txRow.id]);
-    }
-
-    await evaluateSpendingLimitsSafely(db, { transactionIds: [txRow.id] });
+    await transactionsChanged(db, {
+      reason: 'created',
+      accountIds: [data.accountId],
+      transactionIds: [txRow.id],
+    });
 
     return { transactionId: txRow.id };
   } catch (err) {
@@ -202,7 +202,7 @@ export async function updateManualTransaction(
   }
 
   try {
-    await db.transaction(async (tx) => {
+    const accountId = await db.transaction(async (tx) => {
       const [t] = await tx
         .select({
           id: transactions.id,
@@ -260,6 +260,13 @@ export async function updateManualTransaction(
       if (patch.amountCents !== undefined) updateFields.amountCents = patch.amountCents;
 
       await tx.update(transactions).set(updateFields).where(eq(transactions.id, transactionId));
+      return t.accountId;
+    });
+
+    await transactionsChanged(db, {
+      reason: 'edited',
+      accountIds: [accountId],
+      transactionIds: [transactionId],
     });
   } catch (err) {
     throw toCommandError(err);
@@ -277,7 +284,7 @@ export async function deleteManualTransaction(
   const { transactionId } = deleteManualTransactionInput.parse(input);
 
   try {
-    await db.transaction(async (tx) => {
+    const accountId = await db.transaction(async (tx) => {
       const [t] = await tx
         .select({
           id: transactions.id,
@@ -327,6 +334,14 @@ export async function deleteManualTransaction(
           balanceUpdatedAt: new Date(),
         })
         .where(eq(accounts.id, t.accountId));
+
+      return t.accountId;
+    });
+
+    await transactionsChanged(db, {
+      reason: 'removed',
+      accountIds: [accountId],
+      transactionIds: [transactionId],
     });
   } catch (err) {
     throw toCommandError(err);

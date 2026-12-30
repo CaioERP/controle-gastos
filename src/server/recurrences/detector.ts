@@ -4,20 +4,18 @@ import type { Db } from '@/server/db/client';
 import {
   accounts,
   merchants,
-  notificationPreferences,
-  notifications,
   recurrences,
   transactions,
 } from '@/server/db/schema';
 import { addMonthsISO, today as getToday } from '@/server/domain/dates';
 import type {
-  NotificationType,
   PaymentMethod,
   RecurrenceFrequency,
 } from '@/server/domain/enums';
 import { formatBRL } from '@/server/domain/money';
 import { normalizeForMatch, toDisplayCase } from '@/server/ingestion/strings';
 import { txPosted } from '@/server/ledger';
+import { emitNotices, type Notice } from '@/server/notifications/emit';
 
 export const KNOWN_SUBSCRIPTION_KEYWORDS = [
   'netflix',
@@ -341,15 +339,7 @@ export async function runRecurrenceDetection(
   const twelveMonthsAgo = addMonthsISO(todayDate, -12);
   const historyStart = addMonthsISO(todayDate, -37); // anuais precisam de cerca de 2 anos de histórico
 
-  // 1. Carrega preferências de notificação
-  const prefs = await db.select().from(notificationPreferences);
-  const prefsMap = new Map<NotificationType, boolean>();
-  for (const p of prefs) {
-    prefsMap.set(p.type, p.enabled);
-  }
-  const isTypeEnabled = (t: NotificationType): boolean => prefsMap.get(t) ?? true;
-
-  // 2. Busca transações do tipo 'expense', não deletadas, excluindo filhas divididas, dos últimos 12 meses
+  // 1. Busca transações do tipo 'expense', não deletadas, excluindo filhas divididas, dos últimos 12 meses
   const rows = await db
     .select({
       id: transactions.id,
@@ -402,7 +392,7 @@ export async function runRecurrenceDetection(
   let detected = 0;
   let updated = 0;
   let priceHikes = 0;
-  let cancelled = 0;
+  const cancelledNotices: Notice[] = [];
 
   // 5. Avalia cada grupo
   for (const group of groups.values()) {
@@ -437,30 +427,16 @@ export async function runRecurrenceDetection(
           })
           .where(eq(recurrences.id, existing.id));
 
-        if (isTypeEnabled('price_hike')) {
-          const title = `Aumento detectado: ${existing.description}`;
-          const message = `O valor subiu de ${formatBRL(existing.amountCents)} para ${formatBRL(latestAmount)} (+${percentual}%).`;
-          const fingerprint = `recurrence:${existing.id}:hike:${candidate.lastDate}`;
-
-          const inserted = await db
-            .insert(notifications)
-            .values({
-              type: 'price_hike',
-              title,
-              message,
-              actionUrl: '/assinaturas',
-              entityType: 'recurrence',
-              entityId: existing.id,
-              channel: 'in_app',
-              fingerprint,
-            })
-            .onConflictDoNothing()
-            .returning({ id: notifications.id });
-
-          if (inserted.length > 0) {
-            priceHikes++;
-          }
-        }
+        // Na hora: o novo valor já foi gravado, e o aumento não seria detectado de novo
+        priceHikes += await emitNotices(db, [{
+          type: 'price_hike',
+          title: `Aumento detectado: ${existing.description}`,
+          message: `O valor subiu de ${formatBRL(existing.amountCents)} para ${formatBRL(latestAmount)} (+${percentual}%).`,
+          actionUrl: '/assinaturas',
+          entityType: 'recurrence',
+          entityId: existing.id,
+          fingerprint: `recurrence:${existing.id}:hike:${candidate.lastDate}`,
+        }]);
       } else if (candidate.lastDate > existing.lastDate) {
         // Atualiza última data e último valor se for mais recente
         await db
@@ -532,32 +508,19 @@ export async function runRecurrenceDetection(
     );
 
     if (daysSinceLast > expectedIntervalDays + 10) {
-      if (isTypeEnabled('cancelled_subscription')) {
-        const title = `Cobrança ausente: ${rec.description}`;
-        const message = `Nenhuma cobrança de ${rec.description} foi identificada neste período. A assinatura foi cancelada ou pausada?`;
-        const fingerprint = `recurrence:${rec.id}:missing:${currentYearMonth}`;
-
-        const inserted = await db
-          .insert(notifications)
-          .values({
-            type: 'cancelled_subscription',
-            title,
-            message,
-            actionUrl: '/assinaturas',
-            entityType: 'recurrence',
-            entityId: rec.id,
-            channel: 'in_app',
-            fingerprint,
-          })
-          .onConflictDoNothing()
-          .returning({ id: notifications.id });
-
-        if (inserted.length > 0) {
-          cancelled++;
-        }
-      }
+      cancelledNotices.push({
+        type: 'cancelled_subscription',
+        title: `Cobrança ausente: ${rec.description}`,
+        message: `Nenhuma cobrança de ${rec.description} foi identificada neste período. A assinatura foi cancelada ou pausada?`,
+        actionUrl: '/assinaturas',
+        entityType: 'recurrence',
+        entityId: rec.id,
+        fingerprint: `recurrence:${rec.id}:missing:${currentYearMonth}`,
+      });
     }
   }
+
+  const cancelled = await emitNotices(db, cancelledNotices);
 
   return {
     detected,

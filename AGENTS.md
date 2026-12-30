@@ -21,22 +21,18 @@ Se a especificação da tarefa contradiz `CONTRATOS.md` ou `PLANO.md`, **pare** 
 
 ---
 
-## 2. Layout dos diretórios (git worktrees)
+## 2. Pasta única
 
-```
-projects/
-├── controle-gastos/      checkout de integração — fica SEMPRE na branch main. Ninguém programa aqui.
-│                         Serve só para atualizar o quadro (docs/TAREFAS.md) e para o revisor.
-├── controle-gastos-a/    worktree do Agente A
-└── controle-gastos-b/    worktree do Agente B
-```
+Existe uma só pasta do projeto: `controle-gastos/`. Ela volta para a `main` ao fim de cada tarefa. As antigas `controle-gastos-a`, `-b` e `-deploy` foram removidas em 2026-12-29 e não devem ser recriadas.
+
+- **Um agente por vez** (o normal): trabalhe nesta pasta, numa branch da tarefa.
+- **Dois agentes ao mesmo tempo:** o segundo usa um worktree **temporário** (o T3 Code cria), com `npm ci` e `.env.local` próprios e a porta 3001. Remova-o depois do merge.
+
+O app que o usuário usa no dia a dia roda **fora** desta pasta, na porta **4310**, com PostgreSQL e dados reais (`docs/LOCAL.md`). Não pare esse app, não use o banco `controle_gastos` para desenvolver e só rode `npm run local:deploy` quando o usuário pedir.
 
 **Repositório remoto:** `origin` = GitHub `CaioERP/controle-gastos` (privado). Todo código entra na `main` **por Pull Request revisado**. O agente que implementa **nunca** faz merge do próprio PR.
 
-Os worktrees são criados uma única vez, ao final da tarefa F0-01 (ver `docs/tarefas/fase-0.md`).
-
-Cada worktree precisa do seu próprio `npm install` e `.env.local` (copie de `.env.example`).
-Servidor de desenvolvimento: Agente A usa a porta **3000** (`npm run dev`), Agente B a porta **3001** (`npm run dev -- -p 3001`).
+Servidor de desenvolvimento: `npm run dev` (porta 3000).
 
 ---
 
@@ -44,16 +40,16 @@ Servidor de desenvolvimento: Agente A usa a porta **3000** (`npm run dev`), Agen
 
 ```bash
 # 1. Atualize a main local (o revisor faz merge pelo GitHub, então a main local fica para trás)
-git -C ../controle-gastos pull --ff-only
+git switch main && git pull --ff-only
 
-# 2. Reserve a tarefa DIRETO NA MAIN, pelo checkout de integração, para o outro agente ver na hora.
+# 2. Reserve a tarefa DIRETO NA MAIN, para outro agente ver na hora.
 #    Confira antes se ela está ⬜ e se as dependências estão ✅ (ou com PR aberto, ver "dependência em revisão").
-#    Edite ../controle-gastos/docs/TAREFAS.md:  ⬜ → 🟡 Agente A
-git -C ../controle-gastos add docs/TAREFAS.md
-git -C ../controle-gastos commit -m "chore: Agente A inicia A1-02"
-git -C ../controle-gastos push
+#    Edite docs/TAREFAS.md:  ⬜ → 🟡 Agente A
+git add docs/TAREFAS.md
+git commit -m "chore: Agente A inicia A1-02"
+git push
 
-# 3. Crie a branch da tarefa no SEU worktree, a partir da main atualizada
+# 3. Crie a branch da tarefa a partir da main atualizada
 git switch -c a/A1-02-normalizer main        # Agente B usa o prefixo b/
 
 # 4. Implemente seguindo o passo a passo do arquivo da tarefa.
@@ -68,7 +64,7 @@ npm run check               # typecheck + lint + testes. TEM que passar.
 git push -u origin a/A1-02-normalizer
 gh pr create --base main --title "A1-02: normalizador de transações Pluggy" --body-file /caminho/do/relatorio.md
 
-# 7. No quadro (checkout de integração): 🟡 Agente A → 🟡 Agente A — PR #<n> em revisão  (commit + push)
+# 7. No quadro (de volta à main): 🟡 Agente A → 🟡 Agente A — PR #<n> em revisão  (commit + push)
 
 # 8. Se o revisor pedir mudanças: novos commits na MESMA branch + git push (não abra outro PR).
 #    Depois do merge, o revisor marca ✅ no quadro.
@@ -78,7 +74,7 @@ gh pr create --base main --title "A1-02: normalizador de transações Pluggy" --
 
 **Dependência em revisão:** se a tarefa depende de outra cujo PR ainda não foi aceito, crie a branch **a partir da branch da dependência** (`git switch -c a/F0-03-contratos a/F0-02-banco`) e abra o PR com `--base a/F0-02-banco`. Quando a dependência for aceita, o GitHub muda a base para `main` sozinho. Por isso o revisor usa **merge commit**, nunca squash.
 
-**`docs/TAREFAS.md` só é editado no checkout de integração** (`../controle-gastos`, branch main, sempre com `pull` antes e `push` depois), nunca na branch da tarefa. Isso evita conflitos e deixa o status visível na hora para o outro agente.
+**`docs/TAREFAS.md` só é editado na branch main** (sempre com `pull` antes e `push` depois; de um worktree temporário, use `git -C` na pasta principal), nunca na branch da tarefa. Isso evita conflitos e deixa o status visível na hora para o outro agente.
 
 Nunca use `git push --force` na main, `git reset --hard` na main ou `--no-verify`. Na sua própria branch, `git push --force-with-lease` só depois de um `rebase`.
 
@@ -100,6 +96,8 @@ Nunca use `git push --force` na main, `git reset --hard` na main ou `--no-verify
 | `npm run db:seed` | Categorias e instituições base (**app parado**) |
 | `npm run db:fixtures` | Popula o banco com dados fictícios realistas (**app parado**) |
 | `npm run db:reset` | Apaga `.data/pglite` e roda migrate + seed + fixtures |
+| `npm run local:deploy` | Publica a versão atual no app instalado (`docs/LOCAL.md`; só a pedido do usuário) |
+| `npm run local:backup` | Backup do banco do app instalado |
 
 > O banco local é PGlite e só aceita **um processo por vez**. Pare o `npm run dev` antes de rodar `db:*`.
 

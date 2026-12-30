@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Db } from '@/server/db/client';
 import { accounts } from '@/server/db/schema';
 import { CommandError, toCommandError } from '@/server/domain/errors';
-import { assignInvoices, recalculateInvoices } from '@/server/ingestion/invoices';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 
 const updateAccountInput = z.object({
   accountId: z.string().uuid(),
@@ -33,8 +33,10 @@ export async function updateAccount(db: Db, input: z.infer<typeof updateAccountI
       (patch.dueDay !== undefined && patch.dueDay !== before.dueDay);
 
     if (cycleChanged && after) {
-      await assignInvoices(db, [accountId]);
-      await recalculateInvoices(db, [accountId]);
+      await transactionsChanged(db, {
+        reason: 'cycle',
+        accountIds: [accountId],
+      });
     }
   } catch (err) {
     throw toCommandError(err);

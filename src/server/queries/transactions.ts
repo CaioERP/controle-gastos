@@ -1,9 +1,9 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
-import { accounts, categories, invoices, transactions, transactionSources } from '@/server/db/schema';
+import { accounts, transactions, transactionSources } from '@/server/db/schema';
 import { TX_KINDS, type Source } from '@/server/domain/enums';
 import type { TxFilters } from '@/server/domain/filters';
-import { accountVisible, txLive } from '@/server/ledger';
+import { accountVisible, joinLedger, txLive } from '@/server/ledger';
 import { buildTxWhere } from './base';
 import {
   baseTransactionQuery,
@@ -147,12 +147,12 @@ export async function getReviewCount(db: Db): Promise<number> {
 
 /** Quantos lançamentos a lista de Transações tem com estes filtros (mesmo critério de `listTransactions`). */
 export async function countTransactions(db: Db, f: TxFilters): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .where(buildTxWhere(f, { forTotals: false, defaultKinds: TX_KINDS }));
+  const [row] = await joinLedger(
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .$dynamic(),
+    f.categoryIds?.length ? ['category'] : [],
+  ).where(buildTxWhere(f, { forTotals: false, defaultKinds: TX_KINDS }));
   return Number(row?.count ?? 0);
 }

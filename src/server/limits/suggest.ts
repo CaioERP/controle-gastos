@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { categories, spendingLimits } from '@/server/db/schema';
 import { addMonthsISO, monthEnd, monthStart, today as getToday } from '@/server/domain/dates';
-import { getSpentRows } from './engine';
+import { getSpentRows } from '@/server/ledger';
 import { spentForLimit } from './spent';
 
 export type SuggestedBudget = {

@@ -19,6 +19,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Só o `npm run local:deploy` liga: gera uma pasta autossuficiente, que roda fora do repositório.
+  output: process.env.LOCAL_RELEASE === 'true' ? 'standalone' : undefined,
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
@@ -28,6 +30,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite'],
   agentRules: false,
   experimental: {
+    // Sem isto o `next dev` escreve instruções para agentes no AGENTS.md do projeto.
+    agentUpgrade: false,
     // A importação manda o arquivo (até 5 MB; PDF em base64 fica ~6,7 MB) por Server Action. O padrão é 1 MB.
     serverActions: { bodySizeLimit: '8mb' },
   },

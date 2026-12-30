@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-11-28, com a main em `a1652bd` (Fases 0 a 6.2 mescladas; o código não mudou desde `0014e84`). 643 testes no `npm run check`. Em revisão: PR #106 (deploy) e PR #105 (remoção de código sem uso).
+> **Atualizado em:** 2026-11-28, com a main em `a1652bd` (Fases 0 a 6.2 mescladas; o código não mudou desde `0014e84`). 643 testes no `npm run check`. Em revisão: app instalado no PC (`docs/LOCAL.md`) e PR #105 (remoção de código sem uso).
 > **Quem atualiza:** o coordenador, a cada rodada mesclada. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
@@ -21,7 +21,7 @@ Leia junto com:
 | 2 | Importação OFX/CSV, deduplicação entre fontes, divisão de transação, lançamento manual, busca | ✅ (A2-02 PDF e A2-04 conferência de fatura em aberto) |
 | 3 | Investimentos, cotações, patrimônio | ✅ |
 | 4 | Limites e metas, alertas, notificações, assinaturas, projeção de caixa | ✅ (perguntas com IA fora do escopo) |
-| 5 | Deploy: Vercel Hobby + Supabase + cron num Worker da Cloudflare (decidido em 2026-11-19) | 🟡 P5-00/A5-01/A5-02 no PR #106, em revisão; depois a H-06 do usuário. CI (B5-02), cópia dos dados (A5-03) e backup (A5-04) em aberto |
+| 5 | App instalado no PC: PostgreSQL, início com o Windows, backup diário e acesso por Tailscale ([`LOCAL.md`](./LOCAL.md)) | 🟡 em revisão. CI (B5-02) em aberto |
 | 6 / 6.1 | Novo Início com abas, barra inferior, PWA, push, horário das transações | ✅ |
 | 6.2 | Refinamento visual do site inteiro + backend mais firme + estabelecimentos | ✅ |
 
@@ -41,8 +41,8 @@ Escrita:  componente cliente → Server Action (src/app/(app)/<tela>/actions.ts,
             → commands/* (Agente A; valida com Zod, lança CommandError) → banco
             → revalidatePath
 
-Entrada:  Pluggy / arquivo / manual → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
-            → pipeline: faturas → parcelas → natureza → categorização
+Entrada:  Pluggy / arquivo / manual / edição → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
+            → transactionsChanged (pipeline.ts): faturas → parcelas → natureza → categorização → limites
 Agendado: jobs/registry.ts → agendador interno (npm start) ou POST /api/jobs/<nome> (cron externo)
 ```
 
@@ -251,10 +251,10 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 | Capacidade | Onde | Pontos que não podem quebrar |
 |---|---|---|
-| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes |
+| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
 | Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Pluggy sobre arquivo mantém a parcela e a categoria da fonte que o arquivo trouxe |
-| Pipeline pós-entrada | `ingestion/pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização |
+| Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+categorização+limites; `edited`/`removed`/`cycle` faturas+limites; `recategorized` limites) |
 | Faturas e parcelas | `ingestion/invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; R6: o pagamento da fatura é `invoice_payment` e quita a fatura |
 | Natureza e transferências | `ingestion/classify-kind.ts` | R7: par de transferência em até 3 dias; caso ambíguo vai para revisão |
 | Horário da transação | `ingestion/occurred-at.ts` | Coluna `occurred_at`, que pode ser nula (A6-05) |
@@ -262,7 +262,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 | Divisão de transação | `commands/split.ts` | A mãe sai de totais e listas (`notSplitParent` em `txLive`) |
 | Recorrências | `recurrences/detector.ts` | Job diário |
 | Limites e alertas | `limits/engine.ts`, `spent.ts`, `suggest.ts` | Disparo idempotente por período (`spending_limit_dispatches`); fuso de São Paulo |
-| Notificações e push | `commands/notifications.ts`, `push/*` | `web-push` com VAPID; o envio roda depois dos jobs. Logs nunca levam o endpoint |
+| Notificações e push | `notifications/*`, `commands/notifications.ts`, `push/*` | Emissão centralizada em `emitNotices` (preferências + `fingerprint`). Fatura avisa de 0 a 3 dias antes do vencimento (uma vez por fatura); falha de conexão emite `sync_error` ao entrar em erro. `web-push` com VAPID roda ao final dos jobs (inclusive na falha); logs nunca levam o endpoint |
 | Investimentos | `investments/*` | Cotações por provedor; snapshots de patrimônio |
 | Projeção de caixa | `cashflow/projection.ts` | — |
 | Início | `home/*` | `getFreeToSpend(db, { today, overview })`: no mês corrente, passe hoje, não o fim do período |
@@ -323,6 +323,6 @@ Maquetes aprovadas: `docs/design/fase-6-2/` (direção "livro-caixa calmo").
   - F0-07 e I1-01: conta real no Pluggy;
   - A2-02 (fatura em PDF) e P2-01: amostras em `.data/samples/`;
   - A2-04: conferência de fatura;
-  - Fase 5 (deploy): H-06, depois do merge do PR #106 (passo a passo em `docs/DEPLOY.md`, que entra com ele).
+  - Fase 5: destino da segunda cópia do backup (`BACKUP_COPY_DIR`, ver `docs/LOCAL.md`).
 - **Fora do escopo:** IA (A1-07, A4-04, B4-04); ideias com custo e esforço em [`MELHORIAS.md`](./MELHORIAS.md).
 - **Detalhes 🟢 de revisão:** `TAREFAS.md` → *Pendências de coordenação*.

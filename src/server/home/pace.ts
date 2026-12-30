@@ -1,9 +1,10 @@
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
-import { accounts, categories, invoices, transactions } from '@/server/db/schema';
+import { transactions } from '@/server/db/schema';
 import { addMonthsISO, monthEnd, monthStart, today as getToday } from '@/server/domain/dates';
 import type { TxFilters } from '@/server/domain/filters';
-import { buildTxWhere, effectiveDate, spendValue } from '@/server/queries/base';
+import { effectiveDate, joinLedger, spendValue } from '@/server/ledger';
+import { buildTxWhere } from '@/server/queries/base';
 import { percentChange } from '@/server/queries/stats';
 
 export type PacePoint = {
@@ -77,51 +78,33 @@ export async function getSpendingPace(
 
   const dExpr = effectiveDate(f.basis);
 
-  const currentWhere = buildTxWhere(
-    { ...f, from: monthFrom, to: monthTo },
+  const where = buildTxWhere(
+    { ...f, from: prevMonthFrom, to: monthTo },
     { forTotals: true },
   );
-  const currentRows = await db
-    .select({
-      date: dExpr,
-      spentCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .where(currentWhere)
-    .groupBy(dExpr);
-
-  const prevWhere = buildTxWhere(
-    { ...f, from: prevMonthFrom, to: prevMonthTo },
-    { forTotals: true },
-  );
-  const prevRows = await db
-    .select({
-      date: dExpr,
-      spentCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .where(prevWhere)
+  const rows = await joinLedger(
+    db
+      .select({
+        date: dExpr,
+        spentCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+      })
+      .from(transactions)
+      .$dynamic(),
+    f.categoryIds?.length ? ['category'] : [],
+  )
+    .where(where)
     .groupBy(dExpr);
 
   const currentDaily = new Map<number, number>();
-  for (const r of currentRows) {
-    if (r.date) {
-      const day = parseInt(r.date.slice(8, 10), 10);
-      currentDaily.set(day, (currentDaily.get(day) ?? 0) + Number(r.spentCents));
-    }
-  }
-
   const previousDaily = new Map<number, number>();
-  for (const r of prevRows) {
-    if (r.date) {
-      const day = parseInt(r.date.slice(8, 10), 10);
-      previousDaily.set(day, (previousDaily.get(day) ?? 0) + Number(r.spentCents));
+  for (const r of rows) {
+    if (!r.date) continue;
+    const day = parseInt(r.date.slice(8, 10), 10);
+    const spent = Number(r.spentCents);
+    if (r.date >= monthFrom && r.date <= monthTo) {
+      currentDaily.set(day, (currentDaily.get(day) ?? 0) + spent);
+    } else if (r.date >= prevMonthFrom && r.date <= prevMonthTo) {
+      previousDaily.set(day, (previousDaily.get(day) ?? 0) + spent);
     }
   }
 

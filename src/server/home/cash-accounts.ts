@@ -2,7 +2,7 @@ import { and, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
 import { transactions } from '@/server/db/schema';
 import { addDaysISO, today as getToday } from '@/server/domain/dates';
-import { txPosted } from '@/server/ledger';
+import { txNotProjected, txPosted } from '@/server/ledger';
 import { getAccountsOverview, type InstitutionWithAccounts } from '@/server/queries/accounts';
 import { cashAccountIds } from './accounts';
 import { getFreeToSpend } from './free-to-spend';
@@ -187,7 +187,7 @@ export async function getCashAccountsTab(
           .where(
             and(
               inArray(transactions.accountId, cashIds),
-              txPosted,
+              txNotProjected,
               gte(transactions.date, period.from),
               lte(transactions.date, period.to),
               ne(transactions.kind, 'transfer'),

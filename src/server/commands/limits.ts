@@ -4,7 +4,8 @@ import type { Db } from '@/server/db/client';
 import { accounts, categories, spendingLimits } from '@/server/db/schema';
 import { LIMIT_PERIODS, PAYMENT_METHODS } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
-import { evaluateLimitsEngine, evaluateSystemAlerts } from '@/server/limits/engine';
+import { evaluateLimitsEngine } from '@/server/limits/engine';
+import { evaluateSystemAlerts } from '@/server/notifications/system-alerts';
 import { logServerError } from '@/server/log';
 
 export const upsertSpendingLimitInput = z.object({
