@@ -234,9 +234,9 @@ Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir d
 
 | ID | Tarefa | Depende de | Status |
 |---|---|---|---|
-| M3-01 | Sincronização: dados do arquivo, ciclo do cartão, pendentes em dobro, parcelas de compra que sumiu | — | 🟡 PR #122, em revisão |
+| M3-01 | Sincronização: dados do arquivo, ciclo do cartão, pendentes em dobro, parcelas de compra que sumiu | — | 🟡 PR #122, pronto; espera autorização de merge |
 | M3-02 | Verificação automática no GitHub e trava no deploy | — | 🟡 PR #121, pronto; espera autorização de merge |
-| M3-03 | Avisos de meta, categoria arquivada, projeção sem conta oculta, natureza × categoria; documentação | — | 🟡 em andamento |
+| M3-03 | Avisos de meta, categoria arquivada, projeção sem conta oculta, natureza × categoria; lançamento manual; documentação | — | 🟡 PR #123, pronto; espera autorização de merge |
 
 ---
 
@@ -297,3 +297,6 @@ Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir d
 - [M3-01] Data de transação da Pluggy em `T00:00:00.000Z` é convertida para São Paulo e pode cair no dia anterior (ex.: `2021-04-12T00:00:00.000Z` vira 11/04). A M3-01 corrigiu só o ciclo do cartão; conferir `tx.date` e `purchaseDate` com dado real (F0-07) — Orquestrador, 2026-12-30
 - [M3-02] 🟢 e2e usa o mesmo banco do desenvolvimento e os testes interferem entre si; dar um banco próprio ao e2e — Orquestrador, 2026-12-30
 - [M3-02] 🟢 `deploy.mjs` confere o `ENV_FILE` só depois da trava; a trava compara o nome da branch local, não se ela está igual à `origin/main`; actions do CI fixadas por tag, não por SHA — Revisor, 2026-12-30
+- [M3-01] 🟢 dia de fechamento/vencimento ajustado à mão antes da migration 0008 não está marcado como escolha do usuário, e salvar um dia igual ao atual não o fixa; `removeOrphanProjections` descarta a categoria corrigida à mão numa parcela prevista quando a pendente some e volta; pendente muito antiga alarga a busca até 365 dias; alguns testes novos passariam também sem a correção — Revisor, 2026-12-30
+- [M3-03] 🟢 desligar e religar o aviso de ritmo no mesmo período não avisa de novo; editar a meta só reavalia na próxima mudança de lançamento ou no job de 12 h; meta movida ao arquivar a categoria mantém o nome antigo; faltam testes do rearme com `notifyPace` desligado e com limiares editados — Revisor, 2026-12-30
+- [M3-03] 🟢 no celular, o detalhe da conexão corta "Expira em 90 dias" e "Operando normalmente" com reticências — Orquestrador, 2026-12-30
