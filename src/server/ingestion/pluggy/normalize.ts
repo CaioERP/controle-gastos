@@ -21,7 +21,7 @@ function toSaoPauloDateString(raw: string): string {
   return format(new TZDate(d, TZ), 'yyyy-MM-dd');
 }
 
-function extractCreditDay(raw: string | undefined): number | null {
+function extractCreditDay(raw: string | null | undefined): number | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   const d = new Date(trimmed);
