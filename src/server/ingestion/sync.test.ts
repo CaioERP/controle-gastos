@@ -7,6 +7,7 @@ import { splitTransaction, updateTransaction } from '../commands';
 import { accounts, cards, connections, invoices, syncRuns, transactions, transactionSources } from '../db/schema';
 import { seedBase } from '../db/seed';
 import { runPipeline } from './pipeline';
+import { upsertAccount, upsertTransaction } from './persist';
 import { createPluggyAdapter } from './pluggy/adapter';
 import type { PluggyAccount, PluggyApi, PluggyItem, PluggyTransaction } from './pluggy/api';
 import { createFakePluggyApi } from './pluggy/fake';
@@ -423,5 +424,69 @@ describe('syncConnection — regressões da revisão pós-merge', () => {
     const row = await byExternalId(db, 'tx-volta');
     expect(row.deletedAt).toBeNull();
     expect(row.status).toBe('posted');
+  });
+
+  it('compra do arquivo mantém parcela, cartão e categoria depois de duas sincronizações', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const accountId = await upsertAccount(db, connectionId, {
+      externalId: creditAccount.id,
+      institutionName: 'Nu Pagamentos S.A.',
+      type: 'credit_card',
+      name: creditAccount.name,
+      balanceCents: -10000,
+      currency: 'BRL',
+      creditLimitCents: 500000,
+      availableLimitCents: 490000,
+      closingDay: 3,
+      dueDay: 10,
+      raw: creditAccount,
+    });
+
+    const fileRes = await upsertTransaction(db, accountId, {
+      source: 'file',
+      externalId: 'file-parc-1',
+      accountExternalId: creditAccount.id,
+      date: '2026-10-15',
+      amountCents: -15000,
+      currency: 'BRL',
+      descriptionRaw: 'LOJA TESTE 2/10',
+      description: 'Loja Teste 2/10',
+      merchantName: 'Loja Teste',
+      paymentMethod: 'credit_card_installment',
+      status: 'posted',
+      cardLast4: '7890',
+      invoiceExternalId: null,
+      providerCategoryId: 'cat-banco-compras',
+      installment: {
+        number: 2,
+        total: 10,
+        purchaseDate: null,
+        totalAmountCents: null,
+      },
+      raw: { id: 'file-parc-1' },
+    });
+
+    const [before] = await db.select().from(transactions).where(eq(transactions.id, fileRes.id));
+    expect(before!.cardId).not.toBeNull();
+
+    const pluggyTx: PluggyTransaction = {
+      id: 'pluggy-parc-1',
+      accountId: creditAccount.id,
+      date: '2026-10-15T12:00:00.000Z',
+      description: 'LOJA TESTE',
+      amount: 150,
+      type: 'DEBIT',
+      status: 'POSTED',
+    };
+
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pluggyTx] }, '2026-10-20');
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pluggyTx] }, '2026-10-21');
+
+    const [after] = await db.select().from(transactions).where(eq(transactions.id, fileRes.id));
+    expect(after!.installmentNumber).toBe(2);
+    expect(after!.installmentTotal).toBe(10);
+    expect(after!.cardId).toBe(before!.cardId);
+    expect(after!.providerCategoryId).toBe('cat-banco-compras');
+    expect(after!.paymentMethod).toBe('credit_card_installment');
   });
 });
