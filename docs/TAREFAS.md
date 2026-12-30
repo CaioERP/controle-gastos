@@ -205,7 +205,7 @@ Onda 3   A6-10 falhas visíveis · A6-11 desempenho │  B6-15 Início (precisa 
 | A5-01 | Banco PostgreSQL local e migrations no `local:deploy` | A | P5-00, H-06 | ✅ PR #107; instalado em 2026-12-29 |
 | A5-02 | App sempre no ar (tarefa do Windows), jobs no agendador interno, segredos no `app.env`. Sem webhook da Pluggy: ele não alcança o PC | A | A5-01 | ✅ PR #107; instalado em 2026-12-29 |
 | B5-01 | Endurecimento da autenticação e PWA | B | P5-00 | ✅ autenticação no PR #75 (2FA, limite de tentativas, cabeçalhos); o PWA passou para a B6-07 |
-| B5-02 | CI no GitHub Actions (check + e2e) | B | P5-00, H-06 | 🟡 feita na M3-02 (PR #121) |
+| B5-02 | CI no GitHub Actions (check + e2e) | B | P5-00, H-06 | ✅ feita na M3-02 (PR #121) |
 | A5-03 | Copiar dados do PGlite local para o PostgreSQL (cópia única) | A | A5-01, H-06 | ✅ PR #107; instalado em 2026-12-29 |
 | A5-04 | Backup diário (`pg_dump`). O limite de tentativas de login segue em memória: basta com um servidor só | A | A5-01 | ✅ PR #107; instalado em 2026-12-29 |
 
@@ -235,7 +235,7 @@ Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir d
 | ID | Tarefa | Depende de | Status |
 |---|---|---|---|
 | M3-01 | Sincronização: dados do arquivo, ciclo do cartão, pendentes em dobro, parcelas de compra que sumiu | — | 🟡 PR #122, pronto; espera autorização de merge |
-| M3-02 | Verificação automática no GitHub e trava no deploy | — | 🟡 PR #121, pronto; espera autorização de merge |
+| M3-02 | Verificação automática no GitHub e trava no deploy | — | ✅ PR #121 |
 | M3-03 | Avisos de meta, categoria arquivada, projeção sem conta oculta, natureza × categoria; lançamento manual; documentação | — | 🟡 PR #123, pronto; espera autorização de merge |
 
 ---
