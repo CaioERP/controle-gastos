@@ -31,7 +31,7 @@ O ciclo:
 2. **Implementar** numa branch criada da `main` atualizada: `<plano>/<nn>-<nome>` (ex.: `m2/04-limites`) ou `<tipo>/<nome>` (ex.: `fix/login`). Commits no formato `feat(M2-04): ...`.
 3. **Validar** pela definição de pronto (§5).
 4. **Revisar** uma vez, com `docs/REVISAO.md`. 🔴 e 🟠 são corrigidos na mesma branch; 🟢 vira linha em *Pendências* do quadro e não segura o merge.
-5. **PR** para a `main`, com o relatório (§6) no corpo.
+5. **PR** para a `main`, com o relatório (§6) no corpo. O GitHub roda o CI (`.github/workflows/ci.yml`): `check` precisa ficar verde para o merge; `e2e` é informativo, mas uma falha nova é investigada.
 6. **Merge** com autorização explícita do usuário para aquele PR, sempre com merge commit. Depois: quadro atualizado, worktree e branch da tarefa removidos.
 
 `docs/TAREFAS.md` é editado direto na `main` (`pull` antes, `push` depois), fora das branches de tarefa, para o status ficar visível na hora. Todo o resto entra por PR.
@@ -41,7 +41,7 @@ Ideia fora do escopo vai para `docs/MELHORIAS.md`, no modelo do arquivo. Dúvida
 ## 3. Ambiente
 
 - **Uma pasta só:** `controle-gastos/`, que volta para a `main` ao fim de cada tarefa. Tarefas em paralelo usam worktree temporário, com `npm ci`, `.env.local` próprio (copiado do `.env.example`) e outra porta.
-- **O app instalado é produção:** roda fora desta pasta, na porta **4310**, com o banco PostgreSQL `controle_gastos` e dados reais. Desenvolva na porta 3000 com o PGlite. `npm run local:deploy` só quando o usuário pedir.
+- **O app instalado é produção:** roda fora desta pasta, na porta **4310**, com o banco PostgreSQL `controle_gastos` e dados reais. Desenvolva na porta 3000 com o PGlite. `npm run local:deploy` só quando o usuário pedir, a partir da `main` limpa (o comando recusa o resto).
 - **O PGlite aceita um processo por vez:** pare o `npm run dev` antes de rodar `db:*`.
 - **Uma suíte de testes por vez** neste PC: vitest e e2e juntos, ou dois agentes testando ao mesmo tempo, dão falhas falsas.
 - **Python não está instalado.** Scripts em Node.
