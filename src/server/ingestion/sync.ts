@@ -5,12 +5,16 @@ import type { Db } from '@/server/db/client';
 import {
   accounts,
   connections,
+  institutions,
   invoices,
   syncRuns,
   transactions,
   transactionSources,
 } from '@/server/db/schema';
 import { addDaysISO, today as getToday, TZ } from '@/server/domain/dates';
+import { logServerError } from '@/server/log';
+import { emitNotices } from '@/server/notifications/emit';
+import { syncErrorNotice } from '@/server/notifications/sync-error';
 import { resolveInstitution } from './institutions';
 import { computeInvoiceStatus } from './invoices';
 import { upsertAccount, upsertTransaction } from './persist';
@@ -94,7 +98,15 @@ export async function syncConnection(
   connectionId: string,
   deps: { adapter: SourceAdapter; today?: string; pluggy?: PluggyApi },
 ): Promise<SyncResult> {
-  const [conn] = await db.select().from(connections).where(eq(connections.id, connectionId));
+  const [connRow] = await db
+    .select({
+      conn: connections,
+      institutionName: institutions.name,
+    })
+    .from(connections)
+    .leftJoin(institutions, eq(institutions.id, connections.institutionId))
+    .where(eq(connections.id, connectionId));
+  const conn = connRow?.conn;
 
   const [run] = await db
     .insert(syncRuns)
@@ -122,6 +134,8 @@ export async function syncConnection(
       .where(eq(syncRuns.id, syncRunId));
     return { syncRunId, status: 'error', stats, error };
   }
+
+  const previousStatus = conn.status;
 
   await db
     .update(connections)
@@ -320,6 +334,22 @@ export async function syncConnection(
       .update(syncRuns)
       .set({ status: 'error', finishedAt: now, stats, error })
       .where(eq(syncRuns.id, syncRunId));
+
+    if (previousStatus !== 'error') {
+      try {
+        await emitNotices(db, [
+          syncErrorNotice(
+            { id: conn.id, name: connRow?.institutionName ?? 'Banco' },
+            todayStr,
+          ),
+        ]);
+      } catch (noticeErr) {
+        logServerError('ingestion', noticeErr, {
+          action: 'emitSyncErrorNotice',
+          connectionId: conn.id,
+        });
+      }
+    }
 
     return { syncRunId, status: 'error', stats, error };
   }
