@@ -41,8 +41,8 @@ Escrita:  componente cliente → Server Action (src/app/(app)/<tela>/actions.ts,
             → commands/* (Agente A; valida com Zod, lança CommandError) → banco
             → revalidatePath
 
-Entrada:  Pluggy / arquivo / manual → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
-            → pipeline: faturas → parcelas → natureza → categorização
+Entrada:  Pluggy / arquivo / manual / edição → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
+            → transactionsChanged (pipeline.ts): faturas → parcelas → natureza → categorização → limites
 Agendado: jobs/registry.ts → agendador interno (npm start) ou POST /api/jobs/<nome> (cron externo)
 ```
 
@@ -254,7 +254,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 | Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
 | Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Pluggy sobre arquivo mantém a parcela e a categoria da fonte que o arquivo trouxe |
-| Pipeline pós-entrada | `ingestion/pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização |
+| Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+categorização+limites; `edited`/`removed`/`cycle` faturas+limites; `recategorized` limites) |
 | Faturas e parcelas | `ingestion/invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; R6: o pagamento da fatura é `invoice_payment` e quita a fatura |
 | Natureza e transferências | `ingestion/classify-kind.ts` | R7: par de transferência em até 3 dias; caso ambíguo vai para revisão |
 | Horário da transação | `ingestion/occurred-at.ts` | Coluna `occurred_at`, que pode ser nula (A6-05) |

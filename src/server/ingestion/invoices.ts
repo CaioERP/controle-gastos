@@ -224,6 +224,7 @@ export async function assignInvoices(
         id: transactions.id,
         date: transactions.date,
         invoiceId: transactions.invoiceId,
+        parentTransactionId: transactions.parentTransactionId,
         source: transactionSources.source,
         externalId: transactionSources.externalId,
         raw: transactionSources.raw,
@@ -242,12 +243,22 @@ export async function assignInvoices(
       },
     );
 
+    const sourceInvoiceByTx = new Map<string, string>();
+    for (const tx of txRows) {
+      const billId = extractBillId(tx.raw);
+      const inv = billId ? byExternalId.get(billId) : undefined;
+      if (inv) sourceInvoiceByTx.set(tx.id, inv.id);
+    }
+
     for (const tx of txRows) {
       let targetInvoiceId: string | null = null;
-      const billId = extractBillId(tx.raw);
+      // As partes de uma divisão não têm billId próprio: seguem a fatura que a fonte deu à transação original
+      const sourceInvoiceId =
+        sourceInvoiceByTx.get(tx.id) ??
+        (tx.parentTransactionId ? sourceInvoiceByTx.get(tx.parentTransactionId) : undefined);
 
-      if (billId && byExternalId.has(billId)) {
-        targetInvoiceId = byExternalId.get(billId)!.id;
+      if (sourceInvoiceId) {
+        targetInvoiceId = sourceInvoiceId;
       } else if (hasCycle) {
         const cycle = getInvoiceCycle(tx.date, closingDay!, dueDay!);
         let inv = byRefMonth.get(cycle.referenceMonth);

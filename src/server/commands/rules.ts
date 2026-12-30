@@ -6,6 +6,7 @@ import { categories, categorizationRules } from '@/server/db/schema';
 import { PAYMENT_METHODS, TX_KINDS, type PaymentMethod, type TxKind } from '@/server/domain/enums';
 import { CommandError, toCommandError } from '@/server/domain/errors';
 import type { CategorizationRule } from '@/server/domain/types';
+import { transactionsChanged } from '@/server/ingestion/transactions-changed';
 
 export type RuleInput = {
   id?: string;
@@ -64,7 +65,7 @@ export async function upsertRule(
   }
 
   try {
-    return await db.transaction(async (tx) => {
+    const res = await db.transaction(async (tx) => {
       const [cat] = await tx
         .select({ archived: categories.archived })
         .from(categories)
@@ -89,6 +90,10 @@ export async function upsertRule(
       const applied = await applyRuleToExisting(tx, rule);
       return { id: rule.id, applied };
     });
+
+    await transactionsChanged(db, { reason: 'recategorized', accountIds: [] });
+
+    return res;
   } catch (err) {
     throw toCommandError(err);
   }

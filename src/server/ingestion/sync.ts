@@ -14,7 +14,7 @@ import { addDaysISO, today as getToday, TZ } from '@/server/domain/dates';
 import { resolveInstitution } from './institutions';
 import { computeInvoiceStatus } from './invoices';
 import { upsertAccount, upsertTransaction } from './persist';
-import { runPipeline } from './pipeline';
+import { transactionsChanged } from './transactions-changed';
 import type { RawInvoice, SourceAdapter } from './types';
 import type { PluggyApi } from './pluggy/api';
 import { syncConnectionInvestments } from '@/server/investments/sync';
@@ -270,10 +270,10 @@ export async function syncConnection(
       });
     }
 
-    await runPipeline({
-      db,
-      transactionIds,
+    await transactionsChanged(db, {
+      reason: 'synced',
       accountIds,
+      transactionIds,
       connectionId: conn.id,
       stats,
       invoicesByAccount,

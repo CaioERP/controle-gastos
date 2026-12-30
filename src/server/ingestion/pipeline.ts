@@ -7,12 +7,14 @@ import { runInstallmentsPipelineStep } from './installments';
 import { runInvoicesPipelineStep } from './invoices';
 import type { RawInvoice } from './types';
 
+export type PipelineStats = Record<string, number>;
+
 export type PipelineContext = {
   db: Db;
   transactionIds: string[];
   accountIds: string[];
   connectionId: string | null;
-  stats: Record<string, number>;
+  stats: PipelineStats;
   invoicesByAccount?: Record<string, RawInvoice[]>;
   today?: string;
 };
