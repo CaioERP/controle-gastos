@@ -87,7 +87,8 @@ function DonutView({ slices, totalCents, ariaLabel, variant }: DonutViewProps) {
               nameKey="label"
               innerRadius="62%"
               outerRadius="100%"
-              strokeWidth={2}
+              stroke="var(--card)"
+              strokeWidth={drawn.length > 1 ? 2 : 0}
               isAnimationActive={false}
               onClick={(_, index) => {
                 const href = drawn[index]?.href;

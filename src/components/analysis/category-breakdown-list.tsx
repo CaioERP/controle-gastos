@@ -106,7 +106,7 @@ export function CategoryBreakdownList({
                     </span>
                   </div>
                   {barTotal > 0 && (
-                    <div className="flex h-2 md:h-2.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <div className="flex h-2 md:h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                       {positive.map((c) => (
                         <span
                           key={c.colKey}
