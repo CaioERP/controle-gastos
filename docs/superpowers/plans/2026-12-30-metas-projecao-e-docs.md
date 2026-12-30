@@ -110,7 +110,7 @@
 - Test: teste existente de `dates.ts` e de `queries/connections.ts`
 
 **Interfaces:**
-- Produces: `toISODateBR(d: Date | string): ISODate` em `dates.ts` (dia em `America/Sao_Paulo`).
+- Produces: `toISODateBR(d: Date | string): string` em `dates.ts` (dia em `America/Sao_Paulo`).
 
 - [ ] **Passo 1: testes que falham:** `toISODateBR('2026-10-21T01:32:05.000Z')` → `'2026-10-20'`; sincronização iniciada em `2026-10-21T01:32:05Z`, com `today` 2026-10-20, conta no dia 2026-10-20 do gráfico.
 - [ ] **Passo 2: implementar** e trocar os três `toISOString().slice(0, 10)` dessas telas. Os de `ingestion/pluggy/client.ts` ficam como estão: ali a data vem pronta da API.
