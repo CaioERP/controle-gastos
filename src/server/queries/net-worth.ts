@@ -9,6 +9,7 @@ import {
   transactions,
 } from '@/server/db/schema';
 import { addMonthsISO, monthStart, today as getToday } from '@/server/domain/dates';
+import { sumReservesCents } from '@/server/domain/reserves';
 import { txLive } from '@/server/ledger';
 import {
   computeNetWorth,
@@ -26,7 +27,8 @@ export type NetWorthMonthlyPoint = {
 export type NetWorthOverview = {
   current: {
     date: string;
-    cashAccountsCents: number;
+    cashAccountsCents: number; // inclui as caixinhas
+    reservesCents: number;
     investmentsCents: number;
     openInvoicesCents: number;
     futureInstallmentsCents: number;
@@ -120,7 +122,7 @@ export async function getNetWorthOverview(
     if (['checking', 'savings', 'wallet', 'benefit'].includes(acc.type)) {
       const item = instDecompMap.get(acc.institutionId);
       if (item) {
-        item.cashCents += acc.balanceCents;
+        item.cashCents += acc.balanceCents + sumReservesCents(acc.reserves);
       }
     }
   }
@@ -297,6 +299,7 @@ export async function getNetWorthOverview(
     current: {
       date: currentComputation.date,
       cashAccountsCents: currentComputation.cashAccountsCents,
+      reservesCents: currentComputation.reservesCents,
       investmentsCents: currentComputation.investmentsCents,
       openInvoicesCents: currentComputation.openInvoicesCents,
       futureInstallmentsCents: currentComputation.futureInstallmentsCents,

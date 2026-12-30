@@ -1,3 +1,4 @@
+import type { AccountReserve } from '@/server/domain/reserves';
 import type { CategorySource, PaymentMethod, TxKind, TxStatus } from '@/server/domain/enums';
 import { addDaysISO, addMonthsISO, monthEnd, monthStart } from '@/server/domain/dates';
 import { getInvoiceCycle } from '@/server/domain/invoice-cycle';
@@ -19,6 +20,7 @@ export type FixtureAccount = {
   dueDay?: number;
   creditLimitCents?: number;
   cards?: Array<{ last4: string; name: string; isVirtual?: boolean }>;
+  reserves?: AccountReserve[];
 };
 
 export type FixtureInvoice = {
@@ -114,6 +116,10 @@ export function generateFixtures(opts: FixtureOptions): FixtureData {
       institutionSlug: 'mercado-pago',
       type: 'checking',
       name: 'Mercado Pago Conta',
+      reserves: [
+        { externalId: 'demo-viagem', name: 'Viagem', amountCents: 150000, cdiBps: 12000 },
+        { externalId: 'demo-presentes', name: 'Presentes', amountCents: 50000, cdiBps: null },
+      ],
     },
     {
       key: 'mp-card',

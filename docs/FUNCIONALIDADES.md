@@ -158,6 +158,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 - **O que faz:**
   - faixa de 4 números (em contas, "Faturas a pagar" usando `debtCents` como no Início, limite disponível, investido), que respeita `includeInTotals` (M2-02);
   - listas por tipo (Contas, Cartões, Investimentos em caixa normal; 2 colunas no desktop);
+  - caixinhas (`accounts.reserves`) listadas sob a conta, com nome, valor e % do CDI; ficam fora de "Em contas", que mostra só o saldo livre e traz "+ R$ X em caixinhas" na dica;
   - cartão em linha com status da fatura, ciclo sem repetir a instituição e barra de limite (M2-02);
   - menu ⋯ com renomear, incluir nos totais, ocultar, configurar ciclo (fechamento e vencimento) e ver transações;
   - seção "Ocultas";
@@ -206,7 +207,8 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 - **e2e:** `investimentos.spec.ts`.
 
 ### Patrimônio — `/patrimonio`
-- **O que faz:** ativos (contas + investimentos) menos compromissos (faturas + parcelas futuras), com a decomposição e a evolução por snapshots diários (job `net-worth-snapshot`).
+- **O que faz:** ativos (contas + caixinhas + investimentos) menos compromissos (faturas + parcelas futuras), com a decomposição e a evolução por snapshots diários (job `net-worth-snapshot`).
+- **Caixinhas:** `cashAccountsCents` já as inclui (também nos snapshots); a decomposição as mostra em linha própria a partir de `reservesCents`.
 - **Dados:** `queries/net-worth.ts` e `investments/net-worth.ts`.
 - **e2e:** `patrimonio.spec.ts`.
 
@@ -250,7 +252,7 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 
 | Capacidade | Onde | Pontos que não podem quebrar |
 |---|---|---|
-| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro. A janela incremental recua até a pendente viva mais antiga (até 365 dias); datas de ciclo sem hora ou `T00:00:00Z` mantêm o dia civil, e `closingDay`/`dueDay` em `accounts.user_edited_fields` seguem R9 (M3-01) |
+| Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro. A janela incremental recua até a pendente viva mais antiga (até 365 dias); datas de ciclo sem hora ou `T00:00:00Z` mantêm o dia civil, e `closingDay`/`dueDay` em `accounts.user_edited_fields` seguem R9 (M3-01). As caixinhas vêm em `bankData.reservedBalances`: lista vazia limpa as nossas; ausente, ou com caixinha sem valor, mantém. O Mercado Pago detalha cada uma; o Nubank só avisa que existem |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
 | Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Na política `replace`, fonte sem parcela, cartão, estabelecimento ou categoria do banco não apaga o existente e mantém `credit_card_installment` (M3-01) |
 | Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → quitação → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+quitação+categorização+limites; `edited`/`removed`/`cycle` faturas+quitação+limites; `recategorized` limites) |

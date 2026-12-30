@@ -11,6 +11,7 @@ import type { NormalizedTransaction, RawAccount } from './types';
  * Upsert de conta por `(connection_id, external_id)`.
  * Atualiza `name`, `type`, `balanceCents`, `balanceUpdatedAt` e limites.
  * Atualiza `closingDay`/`dueDay` só se a fonte informar e não estiverem em `userEditedFields` (R9).
+ * Troca `reserves` (caixinhas) só se a fonte informar.
  * Nunca toca em `displayName`, `isHidden` ou `includeInTotals`.
  */
 export async function upsertAccount(
@@ -44,6 +45,7 @@ export async function upsertAccount(
         availableLimitCents: raw.availableLimitCents ?? null,
         closingDay: raw.closingDay ?? null,
         dueDay: raw.dueDay ?? null,
+        reserves: raw.reserves ?? [],
       })
       .returning({ id: accounts.id });
 
@@ -68,6 +70,9 @@ export async function upsertAccount(
   }
   if (raw.dueDay != null && !edited.has('dueDay')) {
     updatePatch.dueDay = raw.dueDay;
+  }
+  if (raw.reserves !== undefined) {
+    updatePatch.reserves = raw.reserves;
   }
 
   await db.update(accounts).set(updatePatch).where(eq(accounts.id, existing.id));

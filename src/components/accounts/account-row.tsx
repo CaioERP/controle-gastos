@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Money } from '@/components/format/money';
+import { AccountReserves } from './account-reserves';
 import { RenameDialog } from './rename-dialog';
 import { updateAccountAction } from '@/app/(app)/contas/actions';
 import { ACCOUNT_TYPE_LABELS } from '@/server/domain/labels';
@@ -74,101 +75,104 @@ export function AccountRow({ account, institution }: AccountRowProps) {
       : null;
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3 border-b border-border/40 last:border-b-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <span
-          className="size-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: instColor }}
-          aria-hidden="true"
-        />
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-medium text-sm text-foreground truncate">
-              {account.displayName ?? account.name}
-            </span>
-            {account.displayName && (
-              <span className="text-xs text-muted-foreground truncate">({account.name})</span>
-            )}
-            {account.isHidden && (
-              <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground shrink-0">
-                Oculta
-              </span>
-            )}
-          </div>
-          <div className="text-xs text-muted-foreground truncate">
-            {instName ? `${instName} · ` : ''}
-            {ACCOUNT_TYPE_LABELS[account.type]}
-            {timeAgo && ` · sincronizado ${timeAgo}`}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="text-right">
-          <Money cents={account.balanceCents} className="text-sm font-semibold tabular-nums" />
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                aria-label={`Opções da conta ${account.displayName ?? account.name}`}
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            }
+    <div className="py-3 border-b border-border/40 last:border-b-0">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: instColor }}
+            aria-hidden="true"
           />
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem onClick={() => setRenameOpen(true)}>Renomear</DropdownMenuItem>
-
-            <div className="flex items-center justify-between px-2 py-1.5 text-xs">
-              <span className="text-muted-foreground">Incluir nos totais</span>
-              <Switch
-                checked={account.includeInTotals}
-                onCheckedChange={handleToggleIncludeInTotals}
-                disabled={isPending}
-                size="sm"
-              />
-            </div>
-
-            <DropdownMenuItem onClick={handleToggleHidden} disabled={isPending}>
-              {account.isHidden ? (
-                <>
-                  <EyeIcon className="mr-2 h-3.5 w-3.5" />
-                  <span>Mostrar conta</span>
-                </>
-              ) : (
-                <>
-                  <EyeOffIcon className="mr-2 h-3.5 w-3.5" />
-                  <span>Ocultar conta</span>
-                </>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium text-sm text-foreground truncate">
+                {account.displayName ?? account.name}
+              </span>
+              {account.displayName && (
+                <span className="text-xs text-muted-foreground truncate">({account.name})</span>
               )}
-            </DropdownMenuItem>
+              {account.isHidden && (
+                <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded-md text-muted-foreground shrink-0">
+                  Oculta
+                </span>
+              )}
+            </div>
+            <div className="text-xs text-muted-foreground truncate">
+              {instName ? `${instName} · ` : ''}
+              {ACCOUNT_TYPE_LABELS[account.type]}
+              {timeAgo && ` · sincronizado ${timeAgo}`}
+            </div>
+          </div>
+        </div>
 
-            <DropdownMenuSeparator />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="text-right">
+            <Money cents={account.balanceCents} className="text-sm font-semibold tabular-nums" />
+          </div>
 
-            <DropdownMenuItem
+          <DropdownMenu>
+            <DropdownMenuTrigger
               render={
-                <Link href={`/transacoes?contas=${account.id}`} className="flex items-center">
-                  <ArrowUpRightIcon className="mr-2 h-3.5 w-3.5" />
-                  <span>Ver transações</span>
-                </Link>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground hover:text-foreground"
+                  aria-label={`Opções da conta ${account.displayName ?? account.name}`}
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
               }
             />
-          </DropdownMenuContent>
-        </DropdownMenu>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={() => setRenameOpen(true)}>Renomear</DropdownMenuItem>
 
-        <RenameDialog
-          open={renameOpen}
-          onOpenChange={setRenameOpen}
-          accountId={account.id}
-          originalName={account.name}
-          currentDisplayName={account.displayName}
-        />
+              <div className="flex items-center justify-between px-2 py-1.5 text-xs">
+                <span className="text-muted-foreground">Incluir nos totais</span>
+                <Switch
+                  checked={account.includeInTotals}
+                  onCheckedChange={handleToggleIncludeInTotals}
+                  disabled={isPending}
+                  size="sm"
+                />
+              </div>
+
+              <DropdownMenuItem onClick={handleToggleHidden} disabled={isPending}>
+                {account.isHidden ? (
+                  <>
+                    <EyeIcon className="mr-2 h-3.5 w-3.5" />
+                    <span>Mostrar conta</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOffIcon className="mr-2 h-3.5 w-3.5" />
+                    <span>Ocultar conta</span>
+                  </>
+                )}
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                render={
+                  <Link href={`/transacoes?contas=${account.id}`} className="flex items-center">
+                    <ArrowUpRightIcon className="mr-2 h-3.5 w-3.5" />
+                    <span>Ver transações</span>
+                  </Link>
+                }
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <RenameDialog
+            open={renameOpen}
+            onOpenChange={setRenameOpen}
+            accountId={account.id}
+            originalName={account.name}
+            currentDisplayName={account.displayName}
+          />
+        </div>
       </div>
+      <AccountReserves reserves={account.reserves} />
     </div>
   );
 }

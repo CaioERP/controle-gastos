@@ -28,8 +28,22 @@ export function NetWorthDecomposition({ current, byInstitution }: NetWorthDecomp
                 >
                   Contas correntes, poupança e carteira
                 </Link>
-                <Money cents={current.cashAccountsCents} className="shrink-0 whitespace-nowrap pl-3" />
+                <Money
+                  cents={current.cashAccountsCents - current.reservesCents}
+                  className="shrink-0 whitespace-nowrap pl-3"
+                />
               </div>
+              {current.reservesCents > 0 && (
+                <div className="flex items-center justify-between py-2">
+                  <Link
+                    href="/contas"
+                    className="text-foreground hover:underline"
+                  >
+                    Caixinhas
+                  </Link>
+                  <Money cents={current.reservesCents} className="shrink-0 whitespace-nowrap pl-3" />
+                </div>
+              )}
               <div className="flex items-center justify-between py-2">
                 <Link
                   href="/investimentos"

@@ -1,0 +1,1 @@
+ALTER TABLE "accounts" ADD COLUMN "reserves" jsonb DEFAULT '[]'::jsonb NOT NULL;
