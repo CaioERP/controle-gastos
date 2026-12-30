@@ -49,14 +49,15 @@ export default async function Page({ searchParams }: Props) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 md:space-y-4">
       <PageHeader
         title="Transações"
         description="Extrato unificado com busca, filtros e edição de categoria."
+        className="-mb-2.5 md:mb-0"
         actions={
-          <div className="flex items-center gap-2">
-            <ManualTransactionDialog accounts={manualAccounts} categories={categories} today={today()} />
+          <div className="fixed top-1.5 right-24 z-40 flex items-center gap-1 md:static md:flex-row-reverse md:gap-2">
             <ExportButton filters={filters} />
+            <ManualTransactionDialog accounts={manualAccounts} categories={categories} today={today()} />
           </div>
         }
       />

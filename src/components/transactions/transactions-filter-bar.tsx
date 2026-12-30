@@ -55,12 +55,13 @@ function accountsLabel(f: TxFilters): string {
   return 'Todas as contas';
 }
 
-const CHIP_CLASS =
-  'inline-flex shrink-0 items-center gap-1 rounded-full border bg-muted/30 px-2.5 py-1 text-muted-foreground hover:bg-muted/60 transition-colors';
+const CHIP_BTN_CLASS = 'inline-flex min-h-11 min-w-11 shrink-0 items-center';
+const CHIP_PILL_CLASS =
+  'inline-flex items-center gap-1 rounded-full border bg-muted/30 px-2.5 py-1 text-muted-foreground hover:bg-muted/60 transition-colors';
 
 /**
  * Filtros da página Transações. No desktop, a FilterBar com a busca na mesma linha;
- * no celular, busca + botão de filtro, chips de resumo e a FilterBar num Sheet vindo de baixo.
+ * no celular, busca + botão de filtro, chips de resumo (quando há filtros ativos) e a FilterBar num Sheet vindo de baixo.
  */
 export function TransactionsFilterBar({
   accounts,
@@ -73,6 +74,8 @@ export function TransactionsFilterBar({
   const searchParams = useSearchParams();
   const filters = React.useMemo(() => parseFilters(searchParams), [searchParams]);
   const activeCount = activeFilterCount(filters);
+  const hasPeriodParam = Boolean(searchParams.get('mes') || searchParams.get('de') || searchParams.get('ate'));
+  const showMobileChips = activeCount > 0 || hasPeriodParam;
   const openSheet = () => setSheetOpen(true);
 
   const activeMerchantName = React.useMemo(() => {
@@ -90,14 +93,14 @@ export function TransactionsFilterBar({
       </div>
 
       <div className="flex items-center gap-2 md:hidden">
-        <SearchInput className="flex-1" />
+        <SearchInput className="flex-1 [&_input]:h-11" />
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={openSheet}
           aria-label="Filtros"
-          className="relative h-9 shrink-0 gap-1.5 px-3"
+          className="relative h-11 shrink-0 gap-1.5 px-3.5"
         >
           <SlidersHorizontal className="size-4" />
           <span className="text-xs font-medium">Filtros</span>
@@ -109,26 +112,36 @@ export function TransactionsFilterBar({
         </Button>
       </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs md:hidden">
-        <button type="button" onClick={openSheet} className={CHIP_CLASS}>
-          <Calendar className="size-3" />
-          <span>{periodLabel(filters)}</span>
-        </button>
-        <button type="button" onClick={openSheet} className={CHIP_CLASS}>
-          <Wallet className="size-3" />
-          <span>{accountsLabel(filters)}</span>
-        </button>
-        <button type="button" onClick={openSheet} className={CHIP_CLASS}>
-          <Scale className="size-3" />
-          <span>{filters.basis === 'cash' ? 'Caixa' : 'Competência'}</span>
-        </button>
-        {activeMerchantName && (
-          <button type="button" onClick={openSheet} className={CHIP_CLASS}>
-            <Store className="size-3" />
-            <span>{activeMerchantName}</span>
+      {showMobileChips && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs md:hidden">
+          <button type="button" onClick={openSheet} className={CHIP_BTN_CLASS}>
+            <span className={CHIP_PILL_CLASS}>
+              <Calendar className="size-3" />
+              <span>{periodLabel(filters)}</span>
+            </span>
           </button>
-        )}
-      </div>
+          <button type="button" onClick={openSheet} className={CHIP_BTN_CLASS}>
+            <span className={CHIP_PILL_CLASS}>
+              <Wallet className="size-3" />
+              <span>{accountsLabel(filters)}</span>
+            </span>
+          </button>
+          <button type="button" onClick={openSheet} className={CHIP_BTN_CLASS}>
+            <span className={CHIP_PILL_CLASS}>
+              <Scale className="size-3" />
+              <span>{filters.basis === 'cash' ? 'Caixa' : 'Competência'}</span>
+            </span>
+          </button>
+          {activeMerchantName && (
+            <button type="button" onClick={openSheet} className={CHIP_BTN_CLASS}>
+              <span className={CHIP_PILL_CLASS}>
+                <Store className="size-3" />
+                <span>{activeMerchantName}</span>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl p-4 space-y-4">
@@ -136,7 +149,7 @@ export function TransactionsFilterBar({
             <SheetTitle>Filtros</SheetTitle>
           </SheetHeader>
           <FilterBar accounts={accounts} categories={categories} tags={tags} merchants={merchants} defaultKinds={defaultKinds} />
-          <SheetClose render={<Button className="w-full">Concluir</Button>} />
+          <SheetClose render={<Button className="h-11 w-full">Concluir</Button>} />
         </SheetContent>
       </Sheet>
     </div>
