@@ -31,9 +31,9 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
     const isDown = pace.variationPercent < 0;
     const arrow = isUp ? '▲' : isDown ? '▼' : '=';
     const colorClass = isUp
-      ? 'text-red-600 dark:text-red-400'
+      ? 'text-negative'
       : isDown
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? 'text-positive'
         : 'text-muted-foreground';
 
     variationEl = (

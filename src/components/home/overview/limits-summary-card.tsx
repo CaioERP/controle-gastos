@@ -37,10 +37,10 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
   const status = limitStatus(summary.spentPercent);
   const progressBarColor =
     status === 'exceeded'
-      ? 'bg-red-500'
+      ? 'bg-negative'
       : status === 'warning'
-        ? 'bg-amber-500'
-        : 'bg-emerald-500';
+        ? 'bg-warning'
+        : 'bg-positive';
 
   return (
     <Card className={className}>
@@ -60,7 +60,7 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
               <span className="text-muted-foreground"> ({summary.spentPercent}%)</span>
             </div>
             {summary.exceededCount > 0 && (
-              <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+              <span className="text-xs font-semibold text-negative">
                 {summary.exceededCount} {summary.exceededCount === 1 ? 'estourada' : 'estouradas'}
               </span>
             )}
@@ -79,10 +79,10 @@ export function LimitsSummaryCard({ summary, className }: LimitsSummaryCardProps
               const itemStatus = limitStatus(item.spentPercent);
               const itemColor =
                 itemStatus === 'exceeded'
-                  ? 'bg-red-500'
+                  ? 'bg-negative'
                   : itemStatus === 'warning'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500';
+                    ? 'bg-warning'
+                    : 'bg-positive';
               return (
                 <Link
                   key={item.id}
