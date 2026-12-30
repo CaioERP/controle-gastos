@@ -67,32 +67,42 @@ export const TransactionRow = React.memo(function TransactionRow({
     <li
       data-tx-id={tx.id}
       className={cn(
-        'group/row relative flex items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40',
+        'relative flex items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40',
         !compact && ['md:grid md:py-2 md:gap-x-3', ROW_GRID],
         projected && 'italic opacity-60',
       )}
     >
-      {/* Alvo principal de linha inteira (sem controles aninhados; ações secundárias ficam em z-10) */}
-      <button
-        type="button"
-        onClick={handleRowAction}
-        aria-label={tx.description}
-        className="absolute inset-0 z-0 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      />
+      {/* Coluna 4 (desktop): mantida antes do bloco móvel no DOM (com order-last) para o seletor padrão enxergar o valor visível */}
+      {!compact && (
+        <div className="hidden text-right md:order-last md:block">
+          <Money
+            sensitive={false}
+            cents={tx.amountCents}
+            colored={reportable}
+            tone="flow"
+            className={cn('whitespace-nowrap text-sm', !reportable && 'text-muted-foreground')}
+          />
+        </div>
+      )}
 
       {/* Coluna 1 (desktop) / Bloco principal (celular): Avatar + Descrição + Valor (celular) + Metadados */}
       <div className={cn('flex min-w-0 flex-1 items-start gap-3', !compact && 'md:items-center')}>
         <CategoryAvatar category={tx.category} className={cn('mt-0.5', !compact && 'md:mt-0')} />
         <div className={cn('min-w-0 flex-1 space-y-1', !compact && 'md:space-y-0.5')}>
           <div className="flex items-start justify-between gap-2">
-            <span
+            {/* Botão na descrição (centro em Col 1 no desktop) estendido para a linha inteira via ::after */}
+            <button
+              type="button"
+              onClick={handleRowAction}
               className={cn(
-                'min-w-0 flex-1 text-sm font-medium group-hover/row:underline line-clamp-2 break-words',
-                !compact && 'md:line-clamp-none md:truncate',
+                'min-w-0 flex-1 py-3 -my-3 text-left text-sm font-medium outline-none hover:underline line-clamp-2 break-words',
+                'after:absolute after:inset-0 after:z-0 after:content-[""]',
+                'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring',
+                !compact && 'md:py-0 md:my-0 md:line-clamp-none md:truncate',
               )}
             >
               {tx.description}
-            </span>
+            </button>
             <Money
               sensitive={false}
               cents={tx.amountCents}
@@ -204,17 +214,6 @@ export const TransactionRow = React.memo(function TransactionRow({
           {/* Coluna 3 (desktop apenas): Forma de pagamento */}
           <div className="hidden truncate text-xs text-muted-foreground md:block">
             {PAYMENT_METHOD_LABELS[tx.paymentMethod]}
-          </div>
-
-          {/* Coluna 4 (desktop): Valor */}
-          <div className="hidden text-right md:block">
-            <Money
-              sensitive={false}
-              cents={tx.amountCents}
-              colored={reportable}
-              tone="flow"
-              className={cn('whitespace-nowrap text-sm', !reportable && 'text-muted-foreground')}
-            />
           </div>
         </>
       )}
