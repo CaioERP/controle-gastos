@@ -246,7 +246,7 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M1-05 | Peças comuns dos formulários | — | ✅ PR #113 |
 | M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | ✅ PR #115 |
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ✅ PR #116 |
-| M2-03 | Transações no celular | M2-02 | 🟡 PR #117 em revisão |
+| M2-03 | Transações no celular | M2-02 | ✅ PR #117 |
 | M2-04 | Limites e metas: uma linha por meta | M2-03 | 🟡 em andamento |
 
 ---
