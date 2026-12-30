@@ -27,7 +27,7 @@ test.describe('Dashboard', () => {
       await expect(page.getByTestId(id)).toContainText('R$');
     }
 
-    await expect(page.locator('.hidden.md\\:block').getByText('Gastos por categoria')).toBeVisible();
+    await expect(page.getByText('Gastos por categoria')).toBeVisible();
     await expect(page.getByText('Gastos por forma de pagamento')).toBeVisible();
     await expect(page.getByText('Evolução mensal')).toBeVisible();
     await expect(page.getByText('Próximas faturas')).toBeVisible();

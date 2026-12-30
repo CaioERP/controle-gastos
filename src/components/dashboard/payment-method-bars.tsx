@@ -77,7 +77,7 @@ export function PaymentMethodBars({
     <SectionCard
       title={title}
       action={<BreakdownToggle param="barras" value={currentMode} defaultValue="forma" onChange={setSelectedMode} />}
-      className={cn('hidden md:block', className)}
+      className={cn('hidden md:flex', className)}
     >
       {items.length > 0 ? (
         <HorizontalBars ariaLabel={title} totalCents={totalCents} items={items} />
