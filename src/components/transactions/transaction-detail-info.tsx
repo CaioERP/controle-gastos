@@ -62,8 +62,8 @@ export function TransactionDetailInfo({ tx, onReload }: { tx: Tx; onReload?: () 
     <div className="space-y-4 border-t px-4 py-4 text-sm">
       {/* Aviso se a transação for filha */}
       {data?.parentTransaction && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
-          <p className="font-semibold text-amber-700 dark:text-amber-400">
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs">
+          <p className="font-semibold text-warning">
             Parte de divisão
           </p>
           <p className="mt-0.5 text-muted-foreground">

@@ -31,44 +31,44 @@ export function getNotificationIcon(type: NotificationRow['type']) {
     case 'threshold_100':
       return {
         icon: AlertTriangle,
-        color: 'text-rose-600 dark:text-rose-400',
-        bg: 'bg-rose-500/15',
+        color: 'text-negative',
+        bg: 'bg-negative/10',
       };
     case 'threshold_80':
       return {
         icon: AlertCircle,
-        color: 'text-amber-600 dark:text-amber-400',
-        bg: 'bg-amber-500/15',
+        color: 'text-warning',
+        bg: 'bg-warning/10',
       };
     case 'pace_warning':
       return {
         icon: TrendingUp,
-        color: 'text-amber-600 dark:text-amber-400',
-        bg: 'bg-amber-500/15',
+        color: 'text-warning',
+        bg: 'bg-warning/10',
       };
     case 'invoice_due_soon':
       return {
         icon: CreditCard,
-        color: 'text-blue-600 dark:text-blue-400',
-        bg: 'bg-blue-500/15',
+        color: 'text-foreground',
+        bg: 'bg-muted',
       };
     case 'consent_expiring':
       return {
         icon: ShieldAlert,
-        color: 'text-orange-600 dark:text-orange-400',
-        bg: 'bg-orange-500/15',
+        color: 'text-warning',
+        bg: 'bg-warning/10',
       };
     case 'sync_error':
       return {
         icon: RefreshCw,
-        color: 'text-rose-600 dark:text-rose-400',
-        bg: 'bg-rose-500/15',
+        color: 'text-negative',
+        bg: 'bg-negative/10',
       };
     case 'price_hike':
       return {
         icon: ArrowUpRight,
-        color: 'text-amber-600 dark:text-amber-400',
-        bg: 'bg-amber-500/15',
+        color: 'text-warning',
+        bg: 'bg-warning/10',
       };
     case 'cancelled_subscription':
       return {
@@ -80,8 +80,8 @@ export function getNotificationIcon(type: NotificationRow['type']) {
     default:
       return {
         icon: Sparkles,
-        color: 'text-purple-600 dark:text-purple-400',
-        bg: 'bg-purple-500/15',
+        color: 'text-warning',
+        bg: 'bg-warning/10',
       };
   }
 }

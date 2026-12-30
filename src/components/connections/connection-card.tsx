@@ -36,14 +36,14 @@ export function ConnectionCard({ connection }: ConnectionCardProps) {
     switch (connection.status) {
       case 'active':
         return (
-          <Badge variant="outline" className="gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <Badge variant="outline" className="gap-1 border-positive/30 bg-positive/10 text-positive">
             <CheckCircle2Icon className="h-3 w-3" />
             <span>{CONNECTION_STATUS_LABELS[connection.status]}</span>
           </Badge>
         );
       case 'syncing':
         return (
-          <Badge variant="outline" className="gap-1 border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <Badge variant="outline" className="gap-1 border-border bg-muted text-foreground">
             <RefreshCwIcon className="h-3 w-3 animate-spin" />
             <span>{CONNECTION_STATUS_LABELS[connection.status]}</span>
           </Badge>
@@ -52,7 +52,7 @@ export function ConnectionCard({ connection }: ConnectionCardProps) {
       case 'expired':
       case 'revoked':
         return (
-          <Badge variant="outline" className="gap-1 border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+          <Badge variant="outline" className="gap-1 border-negative/30 bg-negative/10 text-negative">
             <XCircleIcon className="h-3 w-3" />
             <span>{CONNECTION_STATUS_LABELS[connection.status]}</span>
           </Badge>
@@ -101,7 +101,7 @@ export function ConnectionCard({ connection }: ConnectionCardProps) {
               style={{ backgroundColor: connection.institution.color }}
             />
           ) : (
-            <span className="h-3 w-3 rounded-full shrink-0 bg-primary/60 shadow-2xs" />
+            <span className="h-3 w-3 rounded-full shrink-0 bg-muted-foreground shadow-2xs" />
           )}
           <div>
             <h4 className="font-semibold text-sm text-foreground">
@@ -139,7 +139,7 @@ export function ConnectionCard({ connection }: ConnectionCardProps) {
         )}
 
         {isConsentExpiringSoon && connection.consentExpiresAt && (
-          <div className="flex items-start gap-1.5 p-2 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px]">
+          <div className="flex items-start gap-1.5 p-2 rounded-md bg-warning/10 text-warning text-[11px]">
             <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>Consentimento expira em {formatDateBR(new Date(connection.consentExpiresAt).toISOString().slice(0, 10))}.</span>
           </div>

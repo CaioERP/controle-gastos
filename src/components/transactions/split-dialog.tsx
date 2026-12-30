@@ -230,11 +230,11 @@ export function SplitDialog({ tx, categories, open, onOpenChange, onSuccess }: S
 
             <div className="text-right text-xs">
               {diffCents === 0 && !hasZero ? (
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="font-medium text-positive">
                   ✓ Soma confere exatamente ({formatBRL(targetCents)})
                 </span>
               ) : diffCents > 0 ? (
-                <span className="font-medium text-amber-600 dark:text-amber-400">
+                <span className="font-medium text-warning">
                   Faltam {formatBRL(diffCents)} para fechar o total
                 </span>
               ) : (

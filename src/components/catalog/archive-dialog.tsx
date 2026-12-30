@@ -66,7 +66,7 @@ function ArchiveForm({ category, roots, onDone }: { category: CategoryTree; root
       </DialogHeader>
 
       {blocked ? (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+        <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
           Esta categoria tem {activeChildren.length}{' '}
           {activeChildren.length === 1 ? 'subcategoria ativa' : 'subcategorias ativas'} (
           {activeChildren.map((c) => c.name).join(', ')}). Arquive as subcategorias antes.

@@ -122,7 +122,7 @@ export function SuggestionHint({ source, confidence }: { source: CategorySource;
           />
         }
       >
-        <Icon className={cn('size-3.5', low ? 'text-amber-500' : 'text-muted-foreground')} aria-hidden="true" />
+        <Icon className={cn('size-3.5', low ? 'text-warning' : 'text-muted-foreground')} aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

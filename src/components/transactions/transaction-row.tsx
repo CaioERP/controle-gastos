@@ -92,10 +92,10 @@ export const TransactionRow = React.memo(function TransactionRow({
               </span>
             )}
             {tx.status === 'pending' && (
-              <span className="shrink-0 text-amber-600 dark:text-amber-400">· pendente</span>
+              <span className="shrink-0 text-warning">· pendente</span>
             )}
             {projected && (
-              <span className="shrink-0 text-amber-600 dark:text-amber-400">· prevista</span>
+              <span className="shrink-0 text-warning">· prevista</span>
             )}
             {merchantDiffers && (
               <span className="shrink-0 max-w-[100px] truncate">

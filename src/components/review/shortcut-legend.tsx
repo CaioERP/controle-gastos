@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">{children}</kbd>;
+  return <kbd className="rounded-md border bg-muted px-1 font-mono text-[10px]">{children}</kbd>;
 }
 
 /** Legenda visível dos atalhos da fila de revisão. */

@@ -6,7 +6,7 @@ import { hasCategoryOption, type CategoryOptionGroup } from './catalog-helpers';
 export function ArchivedCategoryHint({ groups, value }: { groups: CategoryOptionGroup[]; value: string }) {
   if (hasCategoryOption(groups, value)) return null;
   return (
-    <p className="text-xs text-amber-700 dark:text-amber-400">
+    <p className="text-xs text-warning">
       A categoria atual está arquivada. Escolha outra ou restaure-a na aba Categorias.
     </p>
   );

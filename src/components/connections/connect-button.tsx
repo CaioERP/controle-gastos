@@ -39,7 +39,7 @@ export function ConnectButton() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ShieldCheckIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <ShieldCheckIcon className="h-4 w-4 text-positive shrink-0" />
           <span>
             Escolha <strong>MeuPluggy</strong> na lista. O acesso é somente leitura e pode ser revogado a qualquer momento.
           </span>

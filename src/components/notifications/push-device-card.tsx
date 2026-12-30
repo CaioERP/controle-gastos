@@ -254,10 +254,10 @@ export function PushDeviceCard({ vapidPublicKey, className }: PushDeviceCardProp
         {status === 'loading' ? (
           <p className="text-xs text-muted-foreground">Verificando suporte a notificações push...</p>
         ) : status === 'no_vapid' ? (
-          <div className="flex items-start gap-2.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 p-3 rounded-lg text-xs">
+          <div className="flex items-start gap-2.5 text-warning bg-warning/10 p-3 rounded-lg text-xs">
             <ShieldAlert className="size-4 shrink-0 mt-0.5" />
             <p>
-              Push não configurado. Gere as chaves com <code className="font-mono bg-background/60 px-1 py-0.5 rounded">npx tsx scripts/vapid-keys.ts</code> e reinicie o app.
+              Push não configurado. Gere as chaves com <code className="font-mono bg-background/60 px-1 py-0.5 rounded-md">npx tsx scripts/vapid-keys.ts</code> e reinicie o app.
             </p>
           </div>
         ) : status === 'unsupported' ? (
@@ -266,7 +266,7 @@ export function PushDeviceCard({ vapidPublicKey, className }: PushDeviceCardProp
             <p>Este navegador não aceita notificações push.</p>
           </div>
         ) : status === 'ios_not_standalone' ? (
-          <div className="flex items-start gap-2.5 text-blue-600 dark:text-blue-400 bg-blue-500/10 p-3 rounded-lg text-xs">
+          <div className="flex items-start gap-2.5 text-foreground bg-muted p-3 rounded-lg text-xs">
             <Smartphone className="size-4 shrink-0 mt-0.5" />
             <p>
               No iPhone, primeiro adicione o app à tela inicial (Compartilhar → Adicionar à Tela de Início) e abra por lá.

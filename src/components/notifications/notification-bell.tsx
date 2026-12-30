@@ -34,7 +34,7 @@ export function NotificationBell({
       {unreadCount > 0 && (
         <span
           data-testid="notification-badge"
-          className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-xs animate-in zoom-in-50"
+          className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-negative px-1 text-[10px] font-bold text-primary-foreground shadow-xs animate-in zoom-in-50"
         >
           {badgeText}
         </span>

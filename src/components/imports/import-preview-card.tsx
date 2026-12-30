@@ -124,7 +124,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
         return (
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            className="border-positive/30 bg-positive/10 text-positive"
           >
             Nova
           </Badge>
@@ -135,7 +135,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
         return (
           <Badge
             variant="outline"
-            className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+            className="border-border bg-muted text-foreground"
           >
             Já sincronizada (Pluggy)
           </Badge>
@@ -144,7 +144,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
         return (
           <Badge
             variant="outline"
-            className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+            className="border-warning/30 bg-warning/10 text-warning"
           >
             Conflito
           </Badge>
@@ -230,7 +230,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            className="border-positive/30 bg-positive/10 text-positive"
           >
             {preview.summary.newCount} {preview.summary.newCount === 1 ? 'nova' : 'novas'}
           </Badge>
@@ -240,7 +240,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
           {preview.summary.ambiguousCount > 0 && (
             <Badge
               variant="outline"
-              className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+              className="border-warning/30 bg-warning/10 text-warning"
             >
               {preview.summary.ambiguousCount}{' '}
               {preview.summary.ambiguousCount === 1 ? 'conflito para decidir' : 'conflitos para decidir'}
@@ -280,7 +280,7 @@ export function ImportPreviewCard({ preview, accountName, onDone }: ImportPrevie
           </div>
 
           {Math.abs(preview.invoiceMeta.divergenceCents) > 5 && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+            <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
               <AlertTriangleIcon className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
                 Atenção: a soma dos itens extraídos difere em{' '}

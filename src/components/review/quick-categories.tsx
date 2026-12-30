@@ -31,7 +31,7 @@ export function QuickCategories({ categories, disabled, onPick }: QuickCategorie
               'flex min-w-0 items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-left text-xs font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
             )}
           >
-            <kbd className="flex size-5 shrink-0 items-center justify-center rounded border bg-muted font-mono text-[10px] text-muted-foreground">
+            <kbd className="flex size-5 shrink-0 items-center justify-center rounded-md border bg-muted font-mono text-[10px] text-muted-foreground">
               {i + 1}
             </kbd>
             <CategoryIcon name={cat.icon} className="size-3.5 shrink-0" style={{ color: cat.color }} />
