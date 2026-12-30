@@ -76,9 +76,11 @@ export function classifySingleKind(input: {
   matchedInvoice: boolean;
 }): TxKind {
   const norm = normalizeForMatch(input.description);
+  const isReserve = input.accountType !== 'credit_card' && RESERVE_REGEX.test(norm);
 
-  // 1. Pagamento de fatura, lado da conta corrente
+  // 1. Pagamento de fatura, lado da conta corrente (separar o dinheiro da fatura não a quita)
   if (
+    !isReserve &&
     input.accountType !== 'credit_card' &&
     input.amountCents < 0 &&
     (INVOICE_PAYMENT_BANK_REGEX.test(norm) || input.matchedInvoice)
@@ -101,7 +103,7 @@ export function classifySingleKind(input: {
   }
 
   // 4. Reserva dentro da própria conta
-  if (input.accountType !== 'credit_card' && RESERVE_REGEX.test(norm)) {
+  if (isReserve) {
     return 'transfer';
   }
 

@@ -407,6 +407,40 @@ describe('classifyKinds no banco (A1-05)', () => {
     expect(p!.kind).toBe('income');
   });
 
+  it('reserva com valor e data de uma fatura fechada não quita a fatura (R2)', async () => {
+    const { db, accItau, cardNu } = await setupAccounts();
+    const [inv] = await db
+      .insert(invoices)
+      .values({
+        accountId: cardNu.id,
+        referenceMonth: '2026-10-01',
+        closingDate: '2026-10-10',
+        dueDate: '2026-10-17',
+        totalCents: 100000,
+        status: 'closed',
+      })
+      .returning();
+    const [reserve] = await db
+      .insert(transactions)
+      .values({
+        accountId: accItau.id,
+        date: '2026-10-15',
+        amountCents: -100000,
+        descriptionRaw: 'Dinheiro reservado Fatura',
+        description: 'Dinheiro Reservado Fatura',
+        kind: 'expense',
+        paymentMethod: 'other',
+      })
+      .returning();
+
+    await classifyKinds(db, [reserve!.id], '2026-10-16');
+
+    const [r] = await db.select().from(transactions).where(eq(transactions.id, reserve!.id));
+    expect(r!.kind).toBe('transfer');
+    const [i] = await db.select().from(invoices).where(eq(invoices.id, inv!.id));
+    expect(i!.paidAt).toBeNull();
+  });
+
   it('R9: kind editado pelo usuário não muda', async () => {
     const { db, accNu } = await setupAccounts();
 

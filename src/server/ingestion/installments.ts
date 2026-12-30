@@ -167,6 +167,7 @@ export async function linkInstallments(
         inArray(transactions.id, transactionIds),
         isNull(transactions.deletedAt),
         isNull(transactions.installmentGroupId),
+        isNull(transactions.parentTransactionId),
         gt(transactions.installmentTotal, 1),
       ),
     );
@@ -208,6 +209,8 @@ export async function linkInstallments(
           eq(transactions.installmentTotal, installmentTotal),
           isNotNull(transactions.installmentGroupId),
           isNull(transactions.deletedAt),
+          // Parte de divisão tem valor parcial: quem representa a parcela é a mãe
+          isNull(transactions.parentTransactionId),
           ne(transactions.id, tx.id),
         ),
       );
@@ -218,9 +221,7 @@ export async function linkInstallments(
       candidates
         .filter(
           (c) =>
-            c.tx.status !== 'projected' &&
-            c.tx.parentTransactionId === null &&
-            c.tx.installmentNumber === installmentNumber,
+            c.tx.status !== 'projected' && c.tx.installmentNumber === installmentNumber,
         )
         .map((c) => c.tx.installmentGroupId),
     );
@@ -329,7 +330,7 @@ export async function linkInstallments(
           description: projDesc,
           merchantId: tx.merchantId,
           kind: tx.kind,
-          paymentMethod: 'credit_card_installment',
+          paymentMethod: tx.paymentMethod === 'account_fee' ? 'account_fee' : 'credit_card_installment',
           status: 'projected',
           categoryId: effectiveCategoryId,
           categorySource: effectiveCategorySource,

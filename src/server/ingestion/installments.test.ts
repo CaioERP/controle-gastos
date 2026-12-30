@@ -308,6 +308,50 @@ describe('linkInstallments (A1-04)', () => {
     ]);
     expect(groups).toBe(1);
     expect(projected.map((t) => t.installmentNumber)).toEqual([4]);
+    // A prevista também é tarifa: é o que mantém o grupo se só ela sobrar
+    expect(projected[0]!.paymentMethod).toBe('account_fee');
+  });
+
+  it('parte de divisão não atrai a parcela de outra compra de mesmo valor', async () => {
+    const { db, card } = await setupCardDb();
+    const base = {
+      accountId: card.id,
+      descriptionRaw: 'LOJA FICT',
+      kind: 'expense' as const,
+      paymentMethod: 'credit_card_installment' as const,
+      status: 'posted' as const,
+      installmentTotal: 3,
+    };
+    const first = { ...base, date: '2026-09-05', description: 'Loja Fict 1/3', installmentNumber: 1 };
+    const [mother] = await db.insert(transactions).values({ ...first, amountCents: -20000 }).returning();
+    await linkInstallments(db, [mother!.id], '2026-10-15');
+    const [linked] = await db.select().from(transactions).where(eq(transactions.id, mother!.id));
+    const part = {
+      ...first,
+      amountCents: -10000,
+      parentTransactionId: mother!.id,
+      installmentGroupId: linked!.installmentGroupId,
+    };
+    await db.insert(transactions).values([part, part]);
+
+    const [other] = await db
+      .insert(transactions)
+      .values({ ...base, date: '2026-10-05', description: 'Loja Fict 2/3', installmentNumber: 2, amountCents: -10000 })
+      .returning();
+    await linkInstallments(db, [other!.id], '2026-10-15');
+
+    const [after] = await db.select().from(transactions).where(eq(transactions.id, other!.id));
+    expect(after!.installmentGroupId).not.toBe(linked!.installmentGroupId);
+    const projected = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.installmentGroupId, linked!.installmentGroupId!),
+          eq(transactions.status, 'projected'),
+        ),
+      );
+    expect(projected.map((t) => t.installmentNumber).sort()).toEqual([2, 3]);
   });
 
   it('estorno parcelado não gera previstas nem entra no grupo da compra', async () => {
