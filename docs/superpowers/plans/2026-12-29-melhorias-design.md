@@ -93,6 +93,7 @@ Comportamento:
 - Rótulo "Faturas abertas" → "Faturas a pagar" (Início e Contas).
 - Visão geral: a mesma comparação com o mês passado aparece no quadro "Gastos" e no gráfico de ritmo. Deixe só no gráfico; no quadro, a dica passa a ser a média por dia (`R$ 123,45 por dia`), calculada com os dias já passados do período. Se o período for futuro ou de zero dias, sem dica.
 - Gráfico de ritmo: `YAxis width={72}` e margem esquerda `0`, como em `charts/monthly-chart.tsx:66`. Hoje o rótulo sai cortado. Linha do mês anterior com `var(--muted-foreground)` em vez de `#9CA3AF`.
+- Mesmo corte de rótulo em mais três gráficos: `YAxis width={72}` em `src/components/merchants/monthly-spend-bars.tsx`, `src/components/cashflow/cashflow-projection-chart.tsx` (o corte esconde o sinal de menos) e `src/components/net-worth/net-worth-evolution-chart.tsx`, com a margem esquerda em `0`.
 - Contas, celular: a linha do cartão mostra `Fecha dia 10, vence 17/01` inteira. O nome do banco sai do subtítulo (já aparece no logo; mantenha-o no `aria-label`).
 - Contas: o espaço entre "Contas" e "Cartões" no celular cai de 64 px para 24 px. A causa é a primeira coluna vazia da grade mais `space-y-8`: não desenhe a coluna quando ela não tem conteúdo.
 - Análise: a cor viva fica só para categoria. Barras de variação e de evolução usam os tokens de estado apenas quando significam melhor/pior.

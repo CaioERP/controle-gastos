@@ -244,8 +244,8 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M1-03 | Razão dona de junção, regime e soma; pendentes no "Gastos" da conta | M1-02 | ✅ PR #114 |
 | M1-04 | Painel de gastos que busca os próprios dados | — | ✅ PR #109 |
 | M1-05 | Peças comuns dos formulários | — | ✅ PR #113 |
-| M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | 🟡 em andamento |
-| M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ⬜ |
+| M2-01 | Quatro cores com nome, uma cor de marca, dois cantos | M1-04 | 🟡 PR #115 em revisão |
+| M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | 🟡 em andamento |
 | M2-03 | Transações no celular | M2-02 | ⬜ |
 | M2-04 | Limites e metas: uma linha por meta | M2-03 | ⬜ |
 
@@ -298,3 +298,4 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 - [M1-05] 🟢 `selectClass` ainda existe em `import-dropzone.tsx`, `import-preview-card.tsx` e `transaction-sheet.tsx` (fora do escopo); trocar por `SelectField` quando mexer neles — Coordenador, 2026-12-29
 - [M1-05] 🟢 Com `noValidate`, uma data opcional digitada pela metade (vencimento da posição) é salva como vazia, sem aviso — Coordenador, 2026-12-29
 - [M1-05] 🟢 Campos de valor em investimentos mostram "R$" no rótulo e dentro do campo — Coordenador, 2026-12-29
+- [M2-01] e2e accounts-connections.spec.ts:59 falhou 1 vez na suíte completa (tempo esgotado no clique em "Renomear") e passou isolado logo depois; causa não investigada — Coordenador, 2026-12-29
