@@ -68,6 +68,39 @@ describe('persist (A1-03)', () => {
     expect(acc!.dueDay).toBe(19);
   });
 
+  it('upsertAccount respeita userEditedFields e só preserva o campo editado pelo usuário (R9)', async () => {
+    const raw: RawAccount = {
+      externalId: 'acc-ext-r9',
+      institutionName: 'Nu Pagamentos S.A.',
+      type: 'credit_card',
+      name: 'Roxinho R9',
+      balanceCents: -50000,
+      currency: 'BRL',
+      creditLimitCents: 1000000,
+      availableLimitCents: 950000,
+      closingDay: 10,
+      dueDay: 17,
+      raw: { id: 'acc-ext-r9' },
+    };
+
+    const accountId = await upsertAccount(db, connectionId, raw);
+    await updateAccount(db, {
+      accountId,
+      patch: { dueDay: 15 },
+    });
+
+    await upsertAccount(db, connectionId, {
+      ...raw,
+      closingDay: 30,
+      dueDay: 7,
+    });
+
+    const [acc] = await db.select().from(accounts).where(eq(accounts.id, accountId));
+    expect(acc!.dueDay).toBe(15);
+    expect(acc!.closingDay).toBe(30);
+    expect(acc!.userEditedFields).toEqual(['dueDay']);
+  });
+
   it('upsertCard é idempotente por (accountId, last4)', async () => {
     const accountId = await upsertAccount(db, connectionId, {
       externalId: 'acc-ext-card',

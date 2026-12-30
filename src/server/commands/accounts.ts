@@ -22,9 +22,20 @@ export async function updateAccount(db: Db, input: z.infer<typeof updateAccountI
     const [before] = await db.select().from(accounts).where(eq(accounts.id, accountId));
     if (!before) throw new CommandError('NOT_FOUND', 'Conta não encontrada');
 
+    const edited = new Set(before.userEditedFields ?? []);
+    for (const field of ['closingDay', 'dueDay'] as const) {
+      const next = patch[field];
+      if (next === undefined || next === before[field]) continue;
+      if (next === null) {
+        edited.delete(field);
+      } else {
+        edited.add(field);
+      }
+    }
+
     const [after] = await db
       .update(accounts)
-      .set({ ...patch, updatedAt: new Date() })
+      .set({ ...patch, userEditedFields: Array.from(edited), updatedAt: new Date() })
       .where(eq(accounts.id, accountId))
       .returning();
 
