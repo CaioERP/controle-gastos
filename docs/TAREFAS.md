@@ -2,7 +2,7 @@
 
 > **Fonte única de status.** Editado **somente na branch `main`** — ver `AGENTS.md` §2.
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
-> **Última atualização:** 2026-12-29 (app instalado no PC; fim da divisão em Agente A e Agente B).
+> **Última atualização:** 2026-12-30 (Fase 8: valores corretos e fluxo de trabalho).
 >
 > **Situação atual:** o app está instalado no PC do usuário desde 2026-12-29, com PostgreSQL ([`LOCAL.md`](./LOCAL.md)). O acesso pelo Tailscale Serve (HTTPS) também está ativo. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md). Falta testar o PWA e o push no celular de verdade.
 
@@ -227,6 +227,16 @@ Pedido do usuário em 2026-12-29 ("faça as melhorias necessárias, pode fazer t
 | M2-02 | Início, Contas e Análise: o que vence após a virada, rótulos, eixo cortado | M2-01 | ✅ PR #116 |
 | M2-03 | Transações no celular | M2-02 | ✅ PR #117 |
 | M2-04 | Limites e metas: uma linha por meta | M2-03 | ✅ PR #118 |
+
+## Fase 8 — Valores corretos e fluxo de trabalho (M3)
+
+Pedido do usuário em 2026-12-30 ("pode fazer os planos e executar"), a partir da auditoria de bugs e de fluxo. Três PRs independentes, cada um com o plano na própria branch, em `docs/superpowers/plans/2026-12-30-*.md`. Cada merge espera autorização do usuário.
+
+| ID | Tarefa | Depende de | Status |
+|---|---|---|---|
+| M3-01 | Sincronização: dados do arquivo, ciclo do cartão, pendentes em dobro, parcelas de compra que sumiu | — | 🟡 em andamento |
+| M3-02 | Verificação automática no GitHub e trava no deploy | — | 🟡 em andamento |
+| M3-03 | Avisos de meta, categoria arquivada, projeção sem conta oculta, natureza × categoria; documentação | — | ⬜ |
 
 ---
 
