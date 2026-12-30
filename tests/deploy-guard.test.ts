@@ -7,7 +7,7 @@ describe('deployBlocker', () => {
   });
 
   it('recusa outra branch, commit sem branch e alteração não commitada', () => {
-    expect(deployBlocker({ branch: 'm3/02-ci', dirty: false, force: false })).toContain('m3/02-ci');
+    expect(deployBlocker({ branch: 'm3/02-ci', dirty: false, force: false })).toMatch(/m3\/02-ci.*--forcar/);
     expect(deployBlocker({ branch: '', dirty: false, force: false })).toContain('sem branch');
     expect(deployBlocker({ branch: 'main', dirty: true, force: false })).toContain('não commitadas');
   });

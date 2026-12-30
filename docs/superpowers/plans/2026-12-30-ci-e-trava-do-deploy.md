@@ -45,7 +45,7 @@
 - Create: `.github/workflows/ci.yml`
 - Modify: `AGENTS.md` (§2 e §5), `docs/FUNCIONALIDADES.md` (linha 24 e seção de testes)
 
-- [ ] **Passo 1:** `on: pull_request` e `push` na `main` (este ignora `docs/TAREFAS.md`). Job `check`: Node 24 com cache do npm, `npm ci`, `npm run check`. Job `e2e`: `npm ci`, Chromium, `npm run db:reset`, `npm run test:e2e -- --retries=1`; relatório como artefato quando falhar.
+- [ ] **Passo 1:** `on: pull_request` e `push` na `main` (este ignora `docs/TAREFAS.md`). Job `check`: Node 24 com cache do npm, `npm ci`, `npm run check`. Job `e2e`: `npm ci`, Chromium, `npm run db:reset`, `npm run test:e2e -- --workers=1`; relatório como artefato quando falhar.
 - [ ] **Passo 2:** enviar a branch, abrir o PR e conferir os dois jobs no GitHub. O `check` precisa ficar verde; falha do `e2e` é investigada e, se for só do ambiente, vira pendência com a causa.
 
 ### Tarefa 3: proteção da `main` (depois do merge autorizado)

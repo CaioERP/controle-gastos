@@ -18,7 +18,7 @@ npm run local:deploy
 
 O comando compila, faz backup, aplica as migrations, troca a versão e confere se ela abriu. Se não abrir em 60 s, volta sozinho para a versão anterior. **As migrations não voltam**: se a versão antiga não funcionar com o banco novo, restaure o backup feito logo antes. Não precisa de administrador.
 
-O deploy recusa código fora da `main` ou com alterações não commitadas, para o app com seus dados só receber o que passou por PR. Numa emergência: `npm run local:deploy -- --forcar`.
+O deploy recusa código fora da `main` ou com alterações não commitadas, para trabalho em andamento não chegar ao app com seus dados. Numa emergência: `npm run local:deploy -- --forcar`.
 
 ## Onde olhar quando algo der errado
 

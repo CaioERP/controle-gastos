@@ -45,7 +45,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run db:reset
-      - run: npm run test:e2e -- --retries=1 --reporter=list,html
+      # Um teste por vez e sem repetição: todos usam o mesmo banco, e repetir roda sobre dados já alterados
+      - run: npm run test:e2e -- --workers=1 --reporter=list,html
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

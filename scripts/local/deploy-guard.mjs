@@ -1,5 +1,5 @@
 /**
- * O app instalado usa dados reais: só recebe o que já passou por PR e está na `main`.
+ * O app instalado usa dados reais: só recebe a branch `main` sem alterações pendentes.
  * @param {{ branch: string, dirty: boolean, force: boolean }} state
  * @returns {string | null} motivo da recusa, ou null se pode publicar
  */

@@ -1,7 +1,7 @@
 # Funcionalidades — catálogo do que está pronto
 
 > **Para quê:** um agente que chega sem contexto descobre aqui o que o app já faz, onde fica cada coisa e o que não pode quebrar, sem ler o histórico das conversas.
-> **Atualizado em:** 2026-12-29 (melhorias de código M1 e de design M2-01 a M2-04).
+> **Atualizado em:** 2026-12-30 (melhorias de código M1 e de design M2-01 a M2-04).
 > **Quem atualiza:** quem faz o merge. Quem cria uma feature nova acrescenta a seção dela no mesmo PR.
 
 Leia junto com:
