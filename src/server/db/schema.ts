@@ -118,6 +118,7 @@ export const accounts = pgTable(
     dueDay: smallint('due_day'),
     isHidden: boolean('is_hidden').notNull().default(false),
     includeInTotals: boolean('include_in_totals').notNull().default(true),
+    userEditedFields: text('user_edited_fields').array().notNull().default(sql`'{}'::text[]`),
     ...timestamps,
   },
   (t) => [uniqueIndex('accounts_connection_external_uq').on(t.connectionId, t.externalId)],

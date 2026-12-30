@@ -30,22 +30,31 @@ export function mergeIncoming(
   let changed = false;
 
   if (policy === 'replace') {
-    const installmentNumber = incoming.installment?.number ?? null;
-    const installmentTotal = incoming.installment?.total ?? null;
+    const keepInstallmentMethod =
+      !incoming.installment &&
+      existing.paymentMethod === 'credit_card_installment' &&
+      (existing.installmentTotal ?? 0) > 1 &&
+      incoming.paymentMethod === 'credit_card_single';
 
-    const candidates = {
+    const candidates: Partial<NewTransaction> = {
       date: incoming.date,
       amountCents: incoming.amountCents,
       status: incoming.status,
       descriptionRaw: incoming.descriptionRaw,
       description: incoming.description,
-      paymentMethod: incoming.paymentMethod,
-      installmentNumber,
-      installmentTotal,
-      providerCategoryId: incoming.providerCategoryId ?? null,
-      ...(incoming.merchantId !== undefined ? { merchantId: incoming.merchantId } : {}),
-      ...(incoming.cardId !== undefined ? { cardId: incoming.cardId } : {}),
-    } as const;
+      paymentMethod: keepInstallmentMethod ? 'credit_card_installment' : incoming.paymentMethod,
+      ...(incoming.installment
+        ? {
+            installmentNumber: incoming.installment.number,
+            installmentTotal: incoming.installment.total,
+          }
+        : {}),
+      ...(incoming.providerCategoryId != null
+        ? { providerCategoryId: incoming.providerCategoryId }
+        : {}),
+      ...(incoming.merchantId != null ? { merchantId: incoming.merchantId } : {}),
+      ...(incoming.cardId != null ? { cardId: incoming.cardId } : {}),
+    };
 
     for (const [key, nextVal] of Object.entries(candidates) as Array<
       [keyof typeof candidates, (typeof candidates)[keyof typeof candidates]]
