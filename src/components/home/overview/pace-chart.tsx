@@ -133,6 +133,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
               strokeDasharray="4 4"
               strokeWidth={2}
               dot={false}
+              isAnimationActive={false}
             />
             <Line
               type="monotone"
@@ -142,6 +143,7 @@ export function PaceChart({ pace, from, className }: PaceChartProps) {
               strokeWidth={2}
               dot={false}
               connectNulls={false}
+              isAnimationActive={false}
             />
           </LineChart>
         </ChartContainer>

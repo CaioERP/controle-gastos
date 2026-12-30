@@ -84,7 +84,7 @@ export function MonthlySpendBars({ monthly, currentMonth, className }: MonthlySp
               );
             }}
           />
-          <Bar dataKey="totalCents" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="totalCents" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
