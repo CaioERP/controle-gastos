@@ -79,7 +79,9 @@ export function CardAccountRow({ account, institution }: CardAccountRowProps) {
           <span
             className="size-2.5 shrink-0 rounded-full"
             style={{ backgroundColor: instColor }}
-            aria-hidden="true"
+            role={instName ? 'img' : undefined}
+            aria-label={instName || undefined}
+            aria-hidden={instName ? undefined : true}
           />
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
@@ -100,15 +102,14 @@ export function CardAccountRow({ account, institution }: CardAccountRowProps) {
                 </span>
               )}
             </div>
-            <div className="text-xs text-muted-foreground truncate">
-              {instName ? `${instName} · ` : ''}
+            <div className="text-xs text-muted-foreground">
               {hasCycle ? (
                 <>
-                  fecha dia {credit.closingDay} · vence{' '}
+                  Fecha dia {credit.closingDay}, vence{' '}
                   {credit.openInvoice ? formatDateBR(credit.openInvoice.dueDate).slice(0, 5) : `dia ${credit.dueDay}`}
                 </>
               ) : (
-                'ciclo não configurado'
+                'Ciclo não configurado'
               )}
             </div>
           </div>
