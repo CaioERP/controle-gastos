@@ -1,15 +1,15 @@
 # Coordenação — como planejar, revisar e integrar
 
 > Guia do papel de **coordenador/revisor**, para quem assume numa conversa nova sem o histórico. Os agentes que implementam seguem o [`AGENTS.md`](../AGENTS.md); este arquivo é para quem planeja as rodadas, revisa os PRs e faz o merge.
-> **Atualizado em:** 2026-11-28.
+> **Atualizado em:** 2026-12-29.
 
 ## 1. Papéis
 
 | Papel | Onde trabalha | Faz | Não faz |
 |---|---|---|---|
-| **Coordenador/revisor** | `controle-gastos/` (main) e um worktree de revisão temporário | Planeja as fases, escreve as specs e os prompts, revisa, corrige bugs na branch do PR, integra, faz o merge com autorização do usuário e atualiza o quadro e a documentação | Implementar tarefas inteiras |
-| **Agente A (Dados)** | `controle-gastos-a/` (porta 3000) | Tarefas `A*`: backend, ingestão, comandos, jobs | Mesclar o próprio PR |
-| **Agente B (Interface)** | `controle-gastos-b/` (porta 3001) | Tarefas `B*`: telas, consultas, componentes, e2e | Mesclar o próprio PR |
+| **Coordenador/revisor** | `controle-gastos/` e, na revisão, um worktree temporário | Planeja as fases, escreve as specs e os prompts, revisa, corrige bugs na branch do PR, integra, faz o merge com autorização do usuário e atualiza o quadro e a documentação | Implementar tarefas inteiras |
+| **Agente A (Dados)** | `controle-gastos/`, numa branch `a/` | Tarefas `A*`: backend, ingestão, comandos, jobs | Mesclar o próprio PR |
+| **Agente B (Interface)** | `controle-gastos/`, numa branch `b/`; worktree temporário (porta 3001) se os dois rodarem juntos | Tarefas `B*`: telas, consultas, componentes, e2e | Mesclar o próprio PR |
 | **Usuário** | — | Decide o produto, faz as tarefas `H-*` e autoriza os merges | — |
 
 Os agentes A e B rodam em **outras conversas**, abertas pelo usuário com os prompts de [`PROMPTS.md`](./PROMPTS.md). O coordenador **não dispara subagentes** para implementar: escreve a spec e entrega o prompt ao usuário.
@@ -39,7 +39,7 @@ Os agentes A e B rodam em **outras conversas**, abertas pelo usuário com os pro
    Mudança de contrato entra como commit `contract:` na main antes (`CONTRATOS.md` §6).
 3. **Quadro:** acrescente a fase em `TAREFAS.md`, com o diagrama de ondas (o que roda em paralelo) e a tabela.
 4. **Prompts:** acrescente em `PROMPTS.md` um prompt por agente, no mesmo formato dos anteriores:
-   - worktree;
+   - branch (e worktree temporário, se houver outro agente ao mesmo tempo);
    - leituras;
    - lista de tarefas em ordem;
    - regras ("não faça merge", portas, testes);
@@ -122,23 +122,16 @@ npm run dev -- -p 3002   # confira as telas tocadas em 390 px e 1440 px
 - **Cache velho:** `.next/types` e `.next/dev/types` geram erros falsos de `tsc` ao trocar de branch.
 - **Repositório privado:** GitHub `CaioERP/controle-gastos`. Commits terminam com as linhas `Co-Authored-By` e `Claude-Session` da sessão; corpo de PR e comentários terminam com "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 
-## 8. Onde paramos (2026-11-28)
+## 8. Onde paramos (2026-12-29)
 
-- **Main** `a1652bd`: o código é o mesmo da Fase 6.2 (`0014e84`, 643 testes). Depois disso entraram só commits de quadro.
-- **PRs abertos:**
-  - **#106**, branch `deploy/P5-vercel`: P5-00 + A5-01 + A5-02. Hospedagem decidida pelo usuário em 2026-11-19: Vercel Hobby + Supabase + Worker de cron na Cloudflare, tudo grátis. Traz `docs/DEPLOY.md`, `vercel.json`, `cron-worker/` e a rota `/api/jobs/due`. Ao mesclar, falta apontar o README para o `DEPLOY.md` (pendência em `TAREFAS.md`). Depois disso vem a H-06 do usuário.
-  - **#105**, branch `chore/limpeza-codigo-morto`: remove 7 arquivos sem uso. Só apaga arquivos e não toca no que o #106 muda.
-- **Worktrees:**
-  - `controle-gastos-a` está na branch do #105;
-  - `controle-gastos-b` ainda está na branch mesclada `b/B6-21-resposta-imediata`;
-  - `controle-gastos-deploy` está na branch do #106. Remova com `git worktree remove` depois do merge.
-  - Nenhum agente tem tarefa reservada.
+- **Pasta única:** só existe `controle-gastos/`. As pastas `-a`, `-b` e `-deploy` foram removidas.
+- **Deploy:** o usuário decidiu rodar o app no próprio PC (PostgreSQL + tarefa do Windows + Tailscale), no lugar de Vercel + Supabase + Cloudflare. Guia em [`LOCAL.md`](./LOCAL.md), plano em `superpowers/plans/2026-12-29-app-local-tailscale.md`. O PR #106 foi fechado sem merge; a branch `deploy/P5-vercel` fica guardada.
+- **PRs abertos:** o desta mudança (branch `feat/app-local-tailscale`) e o **#105** (`chore/limpeza-codigo-morto`), que remove 7 arquivos sem uso.
 - **Próximos passos possíveis** (decidir com o usuário):
-  1. revisar e mesclar o #106, depois a H-06 e as tarefas restantes da Fase 5: B5-02 (CI), A5-03 (cópia dos dados para o Supabase) e A5-04 (login e backup em produção);
+  1. B5-02 (CI);
   2. F0-07 e I1-01 com conta real do Pluggy (H-01, H-02);
   3. A2-02, fatura em PDF (H-04);
   4. uma nova fase de produto, a partir de `MELHORIAS.md`.
 - **Limpeza pendente** (o auto mode bloqueia; o usuário roda):
   - branches remotas já mescladas: `git push origin --delete a/A6-11-faster-reads b/B6-21-resposta-imediata`;
-  - 12 branches locais mescladas (`a/A6-*`, `b/B6-*`, `f61/ajustes`): `git switch --detach origin/main` no worktree B e depois `git branch -d <branch>`;
-  - cache do npm (cerca de 1,7 GB), quando os agentes pararem.
+  - branches locais mescladas (`a/A6-*`, `b/B6-*`, `f61/ajustes`): `git branch -d <branch>`.

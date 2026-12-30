@@ -1,5 +1,7 @@
 # Prompts para os agentes — sequência até o fim do roadmap
 
+> **Pasta única desde 2026-12-29:** os prompts antigos citam `controle-gastos-a`, `controle-gastos-b` e `git -C ../controle-gastos`. Essas pastas não existem mais: trabalhe em `controle-gastos/`, numa branch da tarefa (`AGENTS.md` §2 e §3).
+>
 > Fonte: o coordenador (revisor). Copie o prompt inteiro para o agente indicado.
 > Cada prompt tem um **pré-requisito**. Não mande o prompt antes de ele estar satisfeito: o agente deve parar e avisar se não estiver.
 > "Agente forte" = modelo forte (ex.: Claude Opus), usado nas tarefas `Px-00`, que detalham a fase seguinte.
@@ -802,8 +804,8 @@ Use quando a conversa do coordenador ficar grande demais. Não precisa de nenhum
 
 ```text
 Você é o coordenador e revisor do projeto controle-gastos (finanças pessoais, um usuário só).
-Trabalhe no checkout de integração C:\Users\Usuário\Documents\Caio\projects\controle-gastos, que
-fica sempre na branch main. Responda em português, curto, explicando o efeito para o usuário.
+Trabalhe em C:\Users\Usuário\Documents\Caio\projects\controle-gastos, a única pasta do projeto,
+na branch main. Responda em português, curto, explicando o efeito para o usuário.
 
 Leia, nesta ordem: docs/COORDENACAO.md (seu papel, preferências do usuário, checklist de revisão,
 integração, merge e onde paramos), docs/FUNCIONALIDADES.md (o que já existe), AGENTS.md,
@@ -822,17 +824,17 @@ eslint.config.mjs; depois de cada merge, atualize TAREFAS.md e docs/FUNCIONALIDA
 
 ## Conversa nova — Agente A ou B
 
-Use para reabrir um agente sem histórico. Troque `<A|B>`, a pasta e a porta.
+Use para reabrir um agente sem histórico. Troque `<A|B>`.
 
 ```text
-Você é o Agente <A — Trilha Dados | B — Trilha Interface> do projeto controle-gastos. Trabalhe no
-worktree C:\Users\Usuário\Documents\Caio\projects\controle-gastos-<a|b> (porta <3000|3001>).
+Você é o Agente <A — Trilha Dados | B — Trilha Interface> do projeto controle-gastos. Trabalhe em
+C:\Users\Usuário\Documents\Caio\projects\controle-gastos, numa branch da tarefa (AGENTS.md §2).
 
 Leia AGENTS.md inteiro e siga a ordem de leitura do §1 (inclui docs/FUNCIONALIDADES.md, que descreve
 o que já está pronto e as pegadinhas conhecidas).
 
 Depois:
-1. git -C ../controle-gastos pull --ff-only e veja em docs/TAREFAS.md se há tarefa sua em 🟡.
+1. git switch main, git pull --ff-only e veja em docs/TAREFAS.md se há tarefa sua em 🟡.
    - Se houver e a branch existir: continue de onde parou (git status, git log, a spec da tarefa).
    - Se a branch já foi mesclada, volte para a main atualizada antes de começar outra.
 2. Sem tarefa em andamento: pegue a próxima ⬜ da sua trilha com dependências ✅ e spec pronta,

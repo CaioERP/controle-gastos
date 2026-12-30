@@ -19,6 +19,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Só o `npm run local:deploy` liga: gera uma pasta autossuficiente, que roda fora do repositório.
+  output: process.env.LOCAL_RELEASE === 'true' ? 'standalone' : undefined,
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
