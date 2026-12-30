@@ -1,4 +1,4 @@
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import sampleChecking from '../../../tests/fixtures/pluggy/sample-checking.json';
 import sampleCredit from '../../../tests/fixtures/pluggy/sample-credit.json';
@@ -577,5 +577,116 @@ describe('syncConnection — regressões da revisão pós-merge', () => {
 
     await syncConnection(db, connectionId, { adapter: spyAdapter, today: '2026-10-20' });
     expect(receivedSince).toBe(addDaysISO('2026-10-20', -365));
+  });
+
+  it('pendente parcelada que some leva as parcelas futuras', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pendParc: PluggyTransaction = {
+      id: 'tx-pend-parc-some',
+      accountId: creditAccount.id,
+      date: '2026-10-05T12:00:00.000Z',
+      description: 'LOJA PARCELA 2/10',
+      amount: 100,
+      type: 'DEBIT',
+      status: 'PENDING',
+      creditCardMetadata: {
+        installmentNumber: 2,
+        totalInstallments: 10,
+      },
+    };
+
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pendParc] }, '2026-10-10');
+    const projBefore = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.status, 'projected'), isNull(transactions.deletedAt)));
+    expect(projBefore).toHaveLength(8);
+
+    // Segunda sincronização: pendente sumiu
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [] }, '2026-10-11');
+
+    const projAfter = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.status, 'projected'), isNull(transactions.deletedAt)));
+    expect(projAfter).toHaveLength(0);
+
+    const futureInvs = (await db.select().from(invoices)).filter(
+      (inv) => inv.referenceMonth > '2026-10-01',
+    );
+    expect(futureInvs.length).toBeGreaterThan(0);
+    expect(futureInvs.every((inv) => inv.totalCents === 0)).toBe(true);
+  });
+
+  it('lançada com outro id reaproveita o grupo da pendente', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pendParc: PluggyTransaction = {
+      id: 'tx-pend-parc-1',
+      accountId: creditAccount.id,
+      date: '2026-10-05T12:00:00.000Z',
+      description: 'LOJA PARCELA 2/10',
+      amount: 100,
+      type: 'DEBIT',
+      status: 'PENDING',
+      creditCardMetadata: {
+        installmentNumber: 2,
+        totalInstallments: 10,
+      },
+    };
+
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pendParc] }, '2026-10-10');
+    const groupIdBefore = (await byExternalId(db, 'tx-pend-parc-1')).installmentGroupId;
+
+    const postedParc: PluggyTransaction = {
+      ...pendParc,
+      id: 'tx-post-parc-2',
+      date: '2026-10-06T12:00:00.000Z',
+      status: 'POSTED',
+    };
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [postedParc] }, '2026-10-11');
+
+    const live = await db.select().from(transactions).where(isNull(transactions.deletedAt));
+    expect(live).toHaveLength(9);
+    const posted = live.filter((t) => t.status === 'posted');
+    const projected = live.filter((t) => t.status === 'projected');
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.installmentNumber).toBe(2);
+    expect(posted[0]!.installmentGroupId).toBe(groupIdBefore);
+    expect(projected).toHaveLength(8);
+    expect(new Set(live.map((t) => t.installmentNumber)).size).toBe(9);
+  });
+
+  it('pendente parcelada que volta recria as parcelas futuras', async () => {
+    const { db, connectionId } = await setupSyncDb();
+    const pendParc: PluggyTransaction = {
+      id: 'tx-pend-parc-volta',
+      accountId: creditAccount.id,
+      date: '2026-10-05T12:00:00.000Z',
+      description: 'LOJA VOLTA 2/10',
+      amount: 100,
+      type: 'DEBIT',
+      status: 'PENDING',
+      creditCardMetadata: {
+        installmentNumber: 2,
+        totalInstallments: 10,
+      },
+    };
+
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pendParc] }, '2026-10-10');
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [] }, '2026-10-11');
+    const projGone = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.status, 'projected'), isNull(transactions.deletedAt)));
+    expect(projGone).toHaveLength(0);
+
+    // Volta na busca seguinte
+    await sync(db, connectionId, { accounts: [creditAccount], transactions: [pendParc] }, '2026-10-12');
+    const projBack = await db
+      .select()
+      .from(transactions)
+      .where(and(eq(transactions.status, 'projected'), isNull(transactions.deletedAt)));
+    expect(projBack).toHaveLength(8);
+    expect((await byExternalId(db, 'tx-pend-parc-volta')).deletedAt).toBeNull();
   });
 });

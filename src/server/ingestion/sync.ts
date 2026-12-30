@@ -251,7 +251,7 @@ export async function syncConnection(
         if (restoreIds.length > 0) {
           await tx
             .update(transactions)
-            .set({ deletedAt: null, updatedAt: new Date() })
+            .set({ deletedAt: null, installmentGroupId: null, updatedAt: new Date() })
             .where(inArray(transactions.id, restoreIds));
           // Partes da divisão apagadas junto com a mãe (mesmo deleted_at); não traz de volta as
           // que o usuário apagou ao desfazer a divisão
