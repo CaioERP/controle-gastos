@@ -42,7 +42,7 @@ Escrita:  componente cliente → Server Action (src/app/(app)/<tela>/actions.ts,
             → revalidatePath
 
 Entrada:  Pluggy / arquivo / manual / edição → ingestion/* → persist + dedupe (mergeIncoming, R9/R10)
-            → transactionsChanged (pipeline.ts): faturas → parcelas → natureza → categorização → limites
+            → transactionsChanged (pipeline.ts): faturas → parcelas → natureza → quitação → categorização → limites
 Agendado: jobs/registry.ts → agendador interno (npm start) ou POST /api/jobs/<nome> (cron externo)
 ```
 
@@ -253,8 +253,8 @@ Todas ficam em `src/app/(app)/`, com layout de barra lateral no desktop e barra 
 | Sincronização Pluggy | `ingestion/pluggy/*`, `ingestion/sync.ts`, `connection-lifecycle.ts` | Ainda não validada com conta real (F0-07). `pluggy/fake.ts` serve para testes; ao entrar em `error`, emite aviso `sync_error` sem expor o texto do erro. A janela incremental recua até a pendente viva mais antiga (até 365 dias); datas de ciclo sem hora ou `T00:00:00Z` mantêm o dia civil, e `closingDay`/`dueDay` em `accounts.user_edited_fields` seguem R9 (M3-01) |
 | Importação de arquivo | `ingestion/file/` (`ofx.ts`, `csv-nubank.ts`, `detect.ts`, `hash.ts`) | Idempotência por hash da linha (R10) |
 | Persistência e deduplicação | `ingestion/persist.ts`, `dedupe.ts`, `merge.ts` | `mergeIncoming(existing, incoming, 'replace' \| 'fill-gaps')` é a única regra de mesclagem. **R9:** campo em `user_edited_fields` nunca é sobrescrito. Na política `replace`, fonte sem parcela, cartão, estabelecimento ou categoria do banco não apaga o existente e mantém `credit_card_installment` (M3-01) |
-| Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+categorização+limites; `edited`/`removed`/`cycle` faturas+limites; `recategorized` limites) |
-| Faturas e parcelas | `ingestion/invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; `removeOrphanProjections` remove projetadas de grupos sem transação viva não projetada, e pendentes restauradas voltam sem grupo para recriar as futuras (M3-01). R6: o pagamento da fatura é `invoice_payment` e quita a fatura |
+| Pipeline pós-entrada | `ingestion/transactions-changed.ts`, `pipeline.ts` | Ordem: faturas → parcelas → natureza → quitação → categorização → limites. `transactionsChanged` escolhe os passos conforme o motivo (`synced`/`imported` todos; `created` faturas+quitação+categorização+limites; `edited`/`removed`/`cycle` faturas+quitação+limites; `recategorized` limites) |
+| Faturas e parcelas | `ingestion/invoices.ts`, `settle-invoices.ts`, `installments.ts`, `domain/invoice-cycle.ts` | R4: parcelas previstas (`projected`) são trocadas pela real; `removeOrphanProjections` remove projetadas de grupos sem transação viva não projetada, e pendentes restauradas voltam sem grupo para recriar as futuras (M3-01). R6: o pagamento da fatura é `invoice_payment` e quita a fatura. `settle-invoices.ts` revê todas as faturas fechadas sem pagamento: aceita pagamento até o fechamento seguinte, desconta estornos e vale também o "Pagamento recebido" do cartão. Fatura que fecha sem valor vira `paid`, sem `paidAt` |
 | Natureza e transferências | `ingestion/classify-kind.ts` | R7: par de transferência em até 3 dias; caso ambíguo vai para revisão |
 | Horário da transação | `ingestion/occurred-at.ts` | Coluna `occurred_at`, que pode ser nula (A6-05) |
 | Categorização | `categorization/engine.ts`, `rules.ts`, `learned-rule.ts`, `apply-rule.ts`, `provider-map.ts` | Camadas: regra → memória do estabelecimento → categoria da fonte. Nunca toca em categoria do usuário. Idempotente |

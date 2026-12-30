@@ -112,7 +112,10 @@ async function unpayInvoicePaidBy(db: Db, date: string, amountCents: number, tod
     .set({
       paidAt: null,
       paidAmountCents: null,
-      status: computeInvoiceStatus({ closingDate: inv.closingDate, dueDate: inv.dueDate, paidAt: null }, todayStr),
+      status: computeInvoiceStatus(
+        { closingDate: inv.closingDate, dueDate: inv.dueDate, paidAt: null, totalCents: inv.totalCents },
+        todayStr,
+      ),
       updatedAt: new Date(),
     })
     .where(eq(invoices.id, inv.id));
