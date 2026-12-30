@@ -4,7 +4,7 @@
 > Especificação detalhada de cada tarefa nos arquivos da coluna **Spec**.
 > **Última atualização por:** Coordenador / Revisor (2026-12-29 — app instalado no PC no lugar da nuvem).
 >
-> **Prioridade atual:** Fase 5 (deploy). O app está instalado no PC do usuário desde 2026-12-29, com PostgreSQL ([`LOCAL.md`](./LOCAL.md)). Falta o usuário ativar o Tailscale Serve para o acesso pelo celular. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md). O teste do PWA e do push no celular depende do deploy com HTTPS.
+> **Prioridade atual:** Fase 5 (deploy). O app está instalado no PC do usuário desde 2026-12-29, com PostgreSQL ([`LOCAL.md`](./LOCAL.md)). O acesso pelo Tailscale Serve (HTTPS) também está ativo. Fases 0 a 6.2 concluídas. O que já existe está em [`FUNCIONALIDADES.md`](./FUNCIONALIDADES.md). Falta testar o PWA e o push no celular de verdade.
 
 **Legenda:** ⬜ livre · 🟡 em andamento (quem) · 🔴 bloqueada (motivo em Pendências) · ✅ concluída · ⏸️ fora do escopo por enquanto
 
