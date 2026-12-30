@@ -1,18 +1,12 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
-import {
-  accounts,
-  categories,
-  invoices,
-  merchants,
-  transactions,
-} from '@/server/db/schema';
+import { categories, merchants, transactions } from '@/server/db/schema';
 import { REPORTABLE_KINDS, type TxKind } from '@/server/domain/enums';
 import type { TxFilters } from '@/server/domain/filters';
 import { addMonthsISO, monthEnd, monthStart, today } from '@/server/domain/dates';
-import { buildTxWhere, spendValue } from './base';
+import { accountVisible, joinLedger, spendValue, txNotProjected } from '@/server/ledger';
+import { buildTxWhere } from './base';
 import { getBreakdown, type BreakdownItem } from './breakdown';
-import { accountVisible, txNotProjected } from '@/server/ledger';
 import { escapeLike } from './search';
 
 export type MerchantHistory = {
@@ -61,42 +55,43 @@ export async function getMerchantHistory(
   };
 
   const [last12Summary, dateRange, monthRows, byPaymentMethod, byAccount] = await Promise.all([
-    db
-      .select({
-        totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-        count: sql<number>`count(case when ${transactions.kind} in ('expense','refund') then 1 end)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-      .where(buildTxWhere(filters12m, { forTotals: true })),
+    joinLedger(
+      db
+        .select({
+          totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+          count: sql<number>`count(case when ${transactions.kind} in ('expense','refund') then 1 end)`,
+        })
+        .from(transactions)
+        .$dynamic(),
+    ).where(buildTxWhere(filters12m, { forTotals: true })),
 
-    db
-      .select({
-        minDate: sql<string | null>`min(${transactions.date})`,
-        maxDate: sql<string | null>`max(${transactions.date})`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-      .where(
-        and(
-          // Sem previstas: numa assinatura a próxima cobrança cairia no mês que vem como "última compra"
-          txNotProjected,
-          accountVisible,
-          eq(transactions.merchantId, merchantId),
-          inArray(transactions.kind, REPORTABLE_KINDS as never[]),
-        ),
+    joinLedger(
+      db
+        .select({
+          minDate: sql<string | null>`min(${transactions.date})`,
+          maxDate: sql<string | null>`max(${transactions.date})`,
+        })
+        .from(transactions)
+        .$dynamic(),
+    ).where(
+      and(
+        // Sem previstas: numa assinatura a próxima cobrança cairia no mês que vem como "última compra"
+        txNotProjected,
+        accountVisible,
+        eq(transactions.merchantId, merchantId),
+        inArray(transactions.kind, REPORTABLE_KINDS as never[]),
       ),
+    ),
 
-    db
-      .select({
-        month: sql<string>`to_char(${transactions.date}, 'YYYY-MM')`,
-        totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
+    joinLedger(
+      db
+        .select({
+          month: sql<string>`to_char(${transactions.date}, 'YYYY-MM')`,
+          totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+        })
+        .from(transactions)
+        .$dynamic(),
+    )
       .where(buildTxWhere(filters12m, { forTotals: true }))
       .groupBy(sql`to_char(${transactions.date}, 'YYYY-MM')`),
 
@@ -175,19 +170,20 @@ export async function listMerchantsWithSpend(
     whereCond = and(whereCond, sql`lower(${merchants.name}) like ${'%' + esc + '%'}`);
   }
 
-  const rows = await db
-    .select({
-      id: merchants.id,
-      name: merchants.name,
-      categoryName: categories.name,
-      totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-      count: sql<number>`count(case when ${transactions.kind} in ('expense','refund') then 1 end)`,
-      lastDate: sql<string>`max(${transactions.date})`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .innerJoin(merchants, eq(merchants.id, transactions.merchantId))
+  const rows = await joinLedger(
+    db
+      .select({
+        id: merchants.id,
+        name: merchants.name,
+        categoryName: categories.name,
+        totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+        count: sql<number>`count(case when ${transactions.kind} in ('expense','refund') then 1 end)`,
+        lastDate: sql<string>`max(${transactions.date})`,
+      })
+      .from(transactions)
+      .$dynamic(),
+    ['merchant'],
+  )
     .leftJoin(categories, eq(categories.id, merchants.defaultCategoryId))
     .where(whereCond)
     .groupBy(merchants.id, merchants.name, categories.name)

@@ -1,10 +1,11 @@
-import { eq, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Db } from '@/server/db/client';
-import { accounts, categories, invoices, transactions } from '@/server/db/schema';
+import { transactions } from '@/server/db/schema';
 import { addDaysISO, addMonthsISO, monthEnd } from '@/server/domain/dates';
 import type { TxFilters } from '@/server/domain/filters';
-import { buildTxWhere, incomeValue, spendValue } from './base';
+import { incomeValue, joinLedger, spendValue, type LedgerJoin } from '@/server/ledger';
+import { buildTxWhere } from './base';
 
 export type SpendingSummary = {
   expenseCents: number;
@@ -40,23 +41,18 @@ export async function getSpendingSummary(db: Db, f: TxFilters): Promise<Spending
   const prev = previousRange(f.from, f.to);
   const wherePrev = buildTxWhere({ ...f, from: prev.from, to: prev.to }, { forTotals: true });
 
-  const needsCategories = Boolean(f.categoryIds?.length);
-  const queryTotals = (where: SQL) => {
-    let q = db
-      .select({
-        expenseCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-        incomeCents: sql<number>`coalesce(sum(${incomeValue}), 0)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-      .$dynamic();
-
-    if (needsCategories) {
-      q = q.leftJoin(categories, eq(categories.id, transactions.categoryId));
-    }
-    return q.where(where);
-  };
+  const joins: LedgerJoin[] = f.categoryIds?.length ? ['category'] : [];
+  const queryTotals = (where: SQL) =>
+    joinLedger(
+      db
+        .select({
+          expenseCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+          incomeCents: sql<number>`coalesce(sum(${incomeValue}), 0)`,
+        })
+        .from(transactions)
+        .$dynamic(),
+      joins,
+    ).where(where);
 
   const [[curr], [previous]] = await Promise.all([queryTotals(whereCurr), queryTotals(wherePrev)]);
 

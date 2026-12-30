@@ -1,17 +1,9 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
-import {
-  accounts,
-  categories,
-  institutions,
-  invoices,
-  merchants,
-  tags,
-  transactions,
-  transactionTags,
-} from '@/server/db/schema';
+import { tags, transactions, transactionTags } from '@/server/db/schema';
 import type { Dimension, TxFilters } from '@/server/domain/filters';
-import { buildTxWhere, dimensionSql, incomeValue, parentCategories, spendValue } from './base';
+import { incomeValue, joinLedger, spendValue } from '@/server/ledger';
+import { buildTxWhere, dimensionSql } from './base';
 
 export type Bucket = {
   key: string;
@@ -42,25 +34,22 @@ export async function getCrossTab(
   const rowSql = dimensionSql(rowsDim);
   const colSql = dimensionSql(colsDim);
 
-  let query = db
-    .select({
-      rowKey: rowSql.key,
-      rowLabel: rowSql.label,
-      rowColor: rowSql.color,
-      colKey: colSql.key,
-      colLabel: colSql.label,
-      colColor: colSql.color,
-      totalCents: sql<number>`coalesce(sum(${valueExpr}), 0)`,
-      count: sql<number>`count(${transactions.id})`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(institutions, eq(institutions.id, accounts.institutionId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .leftJoin(parentCategories, eq(parentCategories.id, categories.parentId))
-    .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
-    .$dynamic();
+  let query = joinLedger(
+    db
+      .select({
+        rowKey: rowSql.key,
+        rowLabel: rowSql.label,
+        rowColor: rowSql.color,
+        colKey: colSql.key,
+        colLabel: colSql.label,
+        colColor: colSql.color,
+        totalCents: sql<number>`coalesce(sum(${valueExpr}), 0)`,
+        count: sql<number>`count(${transactions.id})`,
+      })
+      .from(transactions)
+      .$dynamic(),
+    ['category', 'parentCategory', 'institution', 'merchant'],
+  );
 
   if (rowsDim === 'tag' || colsDim === 'tag') {
     query = query

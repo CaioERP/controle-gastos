@@ -5,14 +5,13 @@ import {
   cards,
   categories,
   institutions,
-  invoices,
   merchants,
   tags,
   transactions,
   transactionTags,
 } from '@/server/db/schema';
 import type { AccountType, CategorySource, PaymentMethod, TxKind, TxStatus } from '@/server/domain/enums';
-import { parentCategories } from './base';
+import { joinLedger, parentCategories } from '@/server/ledger';
 
 export type TransactionTag = { id: string; name: string; color: string };
 
@@ -82,17 +81,13 @@ const transactionRowColumns = {
  * (buildTxWhere com basis 'cash') usa o vencimento da fatura. Complete com .where/.orderBy/.limit.
  */
 export function baseTransactionQuery(db: Db) {
-  return db
-    .select(transactionRowColumns)
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .innerJoin(institutions, eq(institutions.id, accounts.institutionId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .leftJoin(cards, eq(cards.id, transactions.cardId))
-    .leftJoin(categories, eq(categories.id, transactions.categoryId))
-    .leftJoin(parentCategories, eq(parentCategories.id, categories.parentId))
-    .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
-    .$dynamic();
+  return joinLedger(
+    db
+      .select(transactionRowColumns)
+      .from(transactions)
+      .$dynamic(),
+    ['category', 'parentCategory', 'institution', 'merchant'],
+  ).leftJoin(cards, eq(cards.id, transactions.cardId));
 }
 
 export type TransactionRowRecord = Awaited<ReturnType<typeof baseTransactionQuery>>[number];

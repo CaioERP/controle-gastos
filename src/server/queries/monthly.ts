@@ -1,18 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/server/db/client';
-import {
-  accounts,
-  categories,
-  institutions,
-  invoices,
-  merchants,
-  tags,
-  transactions,
-  transactionTags,
-} from '@/server/db/schema';
+import { tags, transactions, transactionTags } from '@/server/db/schema';
 import { addMonthsISO, monthStart } from '@/server/domain/dates';
 import type { Dimension, TxFilters } from '@/server/domain/filters';
-import { buildTxWhere, dimensionSql, effectiveDate, parentCategories, spendValue } from './base';
+import { effectiveDate, joinLedger, spendValue, type LedgerJoin } from '@/server/ledger';
+import { buildTxWhere, dimensionSql } from './base';
 
 export type MonthlySeriesPoint = {
   month: string;
@@ -43,14 +35,16 @@ export async function getMonthlySeries(
   }
 
   if (!by) {
-    const rows = await db
-      .select({
-        month: monthExpr,
-        totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
+    const rows = await joinLedger(
+      db
+        .select({
+          month: monthExpr,
+          totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+        })
+        .from(transactions)
+        .$dynamic(),
+      f.categoryIds?.length ? ['category'] : [],
+    )
       .where(where)
       .groupBy(monthExpr);
 
@@ -70,39 +64,26 @@ export async function getMonthlySeries(
   }
 
   const dim = dimensionSql(by);
-  const needsCategories =
-    by === 'category' || by === 'parentCategory' || Boolean(f.categoryIds?.length);
-  const needsParentCategories =
-    by === 'parentCategory' || Boolean(f.categoryIds?.length);
-  const needsInstitutions =
-    by === 'institution' || by === 'account' || Boolean(f.institutionIds?.length);
-  const needsMerchants = by === 'merchant';
+  const joins: LedgerJoin[] = [];
+  if (by === 'category' || by === 'parentCategory' || f.categoryIds?.length) joins.push('category');
+  if (by === 'parentCategory' || f.categoryIds?.length) joins.push('parentCategory');
+  if (by === 'institution' || by === 'account' || f.institutionIds?.length) joins.push('institution');
+  if (by === 'merchant') joins.push('merchant');
 
-  let query = db
-    .select({
-      month: monthExpr,
-      dimKey: dim.key,
-      dimLabel: dim.label,
-      dimColor: dim.color,
-      totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
-    })
-    .from(transactions)
-    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-    .leftJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .$dynamic();
+  let query = joinLedger(
+    db
+      .select({
+        month: monthExpr,
+        dimKey: dim.key,
+        dimLabel: dim.label,
+        dimColor: dim.color,
+        totalCents: sql<number>`coalesce(sum(${spendValue}), 0)`,
+      })
+      .from(transactions)
+      .$dynamic(),
+    joins,
+  );
 
-  if (needsCategories) {
-    query = query.leftJoin(categories, eq(categories.id, transactions.categoryId));
-  }
-  if (needsParentCategories) {
-    query = query.leftJoin(parentCategories, eq(parentCategories.id, categories.parentId));
-  }
-  if (needsInstitutions) {
-    query = query.leftJoin(institutions, eq(institutions.id, accounts.institutionId));
-  }
-  if (needsMerchants) {
-    query = query.leftJoin(merchants, eq(merchants.id, transactions.merchantId));
-  }
   // O filtro de etiqueta já é um exists no buildTxWhere; o join só serve para agrupar por etiqueta (senão duplica as somas)
   if (by === 'tag') {
     query = query
