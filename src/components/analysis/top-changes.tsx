@@ -52,9 +52,7 @@ export function TopChanges({ rows, previousLabel, filters }: TopChangesProps) {
                   <span
                     className={cn(
                       'inline-block w-16 text-right text-xs font-semibold tabular-nums',
-                      isIncrease
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-emerald-600 dark:text-emerald-400'
+                      isIncrease ? 'text-negative' : 'text-positive'
                     )}
                   >
                     {isIncrease ? '▲' : '▼'} {changePercent}

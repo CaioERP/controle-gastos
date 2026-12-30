@@ -171,7 +171,7 @@ export function InvoiceDetail({ invoice, extras, items, rootColors }: InvoiceDet
                             sensitive={false}
                             cents={invoiceItemValue(t)}
                             tone="flow"
-                            className={cn('shrink-0 text-sm font-medium', invoiceItemValue(t) < 0 && 'text-emerald-600 dark:text-emerald-400')}
+                            className={cn('shrink-0 text-sm font-medium', invoiceItemValue(t) < 0 && 'text-positive')}
                           />
                         </li>
                       );
@@ -188,7 +188,7 @@ export function InvoiceDetail({ invoice, extras, items, rootColors }: InvoiceDet
               <Money cents={itemsTotal} data-testid="invoice-items-sum" />
             </div>
             {itemsTotal !== invoice.totalCents && (
-              <p className="text-xs text-amber-700 dark:text-amber-400">
+              <p className="text-xs text-warning">
                 A soma dos itens difere do total informado pelo banco (diferença de{' '}
                 <Money cents={invoice.totalCents - itemsTotal} />
                 ).
